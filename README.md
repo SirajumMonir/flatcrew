@@ -79,4 +79,9 @@ Resolution: Cleaned the migration directory to retain only active chronological 
 👨‍💻 Author
 Developed with ❤️ by Md Sirajum Monir Emon (Nir) as an advanced Web Engineering Capstone Project.
 
+## 📚 Engineering Case Studies & Dev Logs
+- [Case Study 02: Authentication API & Session Driver Resolution](./docs/02-auth-api-and-troubleshooting.md)
 
+## 📚 Engineering Case Studies & Dev Logs
+- [Case Study 02: Authentication API & Session Driver Resolution](./docs/02-auth-api-and-troubleshooting.md)
+- [Case Study 03: Mess Settings & Daily Meal Management API](./docs/03-mess-settings-and-meals-api.md)
