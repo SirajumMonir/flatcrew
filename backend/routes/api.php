@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\AuthController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\MessSettingController;
 use App\Http\Controllers\Api\MealController;
+use App\Http\Controllers\Api\FinanceController;
 
 // Public Authentication Routes
 Route::post('/register', [AuthController::class, 'register']);
@@ -21,4 +22,16 @@ Route::middleware('auth:sanctum')->group(function () {
     // Meal Management Routes
     Route::get('/meals', [MealController::class, 'index']);
     Route::post('/meals', [MealController::class, 'storeOrUpdate']);
+
+    // Finance, Bazar, Bills & Auto Meal Rate Summary Routes
+    Route::get('/deposits', [FinanceController::class, 'getDeposits']);
+    Route::post('/deposits', [FinanceController::class, 'storeDeposit']);
+
+    Route::get('/expenses', [FinanceController::class, 'getExpenses']);
+    Route::post('/expenses', [FinanceController::class, 'storeExpense']);
+
+    Route::get('/bills', [FinanceController::class, 'getMonthlyBills']);
+    Route::put('/bills', [FinanceController::class, 'updateMonthlyBills']);
+
+    Route::get('/finance/summary', [FinanceController::class, 'getMonthlySummary']);
 });
