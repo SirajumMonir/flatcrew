@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\MessSettingController;
 use App\Http\Controllers\Api\MealController;
 use App\Http\Controllers\Api\FinanceController;
+use App\Http\Controllers\Api\MessageController;
 
 // Public Authentication Routes
 Route::post('/register', [AuthController::class, 'register']);
@@ -34,4 +35,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('/bills', [FinanceController::class, 'updateMonthlyBills']);
 
     Route::get('/finance/summary', [FinanceController::class, 'getMonthlySummary']);
+
+    // Community Chat & Notice Board Routes
+    Route::get('/messages', [MessageController::class, 'index']);
+    Route::post('/messages', [MessageController::class, 'store']);
 });
