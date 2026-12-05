@@ -84,3 +84,4 @@ Developed with ❤️ by Md Sirajum Monir Emon (Nir) as an advanced Web Engineer
 - [Case Study 02: Authentication API & Session Driver Resolution](./docs/02-auth-api-and-troubleshooting.md)
 - [Case Study 03: Mess Settings & Daily Meal Management API](./docs/03-mess-settings-and-meals-api.md)
 - [Case Study 04: Finance, Bazar Expenses & Automated Meal Rate Engine](./docs/04-finance-api.md)
+- [Case Study 05: Community Chat & Notice Board API](./docs/05-chat-api.md)
