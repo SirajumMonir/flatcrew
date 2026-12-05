@@ -1,0 +1,22 @@
+:root {
+  --bg-sakuga-base: #030407;
+  --bg-sakuga-surface: #0a0d14;
+  --neon-cyan: #00f0ff;
+  --neon-pink: #ff0055;
+  --neon-yellow: #f3e600;
+  --text-light: #ffffff;
+  --text-dim: #7a889b;
+  --hud-border: rgba(0, 240, 255, 0.35);
+  --font-hud: 'Orbitron', 'Space Grotesk', sans-serif;
+  --font-sans: 'Inter', sans-serif;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background-color: var(--bg-sakuga-base);
+  color: var(--text-light);
+  font-family: var(--font-sans);
+  min-height: 100vh;
+  overflow-x: hidden;
+}

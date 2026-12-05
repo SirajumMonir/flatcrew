@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FLATCREW // COMMAND CENTER</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/sakuga-fx.css">
+  <link rel="stylesheet" href="assets/css/layout.css">
+</head>
+<body>
+
+  <div class="dashboard-container">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div>
+        <div class="sidebar-brand">FLATCREW // HUD</div>
+        <ul class="nav-links">
+          <li class="nav-item"><a href="#" class="active">📊 Overview</a></li>
+          <li class="nav-item"><a href="#">🍽️ Meal Manager</a></li>
+          <li class="nav-item"><a href="#">💰 Finance Ledger</a></li>
+          <li class="nav-item"><a href="#">💬 Community Chat</a></li>
+        </ul>
+      </div>
+      <div>
+        <button id="logoutBtn" class="sakuga-btn" style="width: 100%; background: #ff0055; color: #fff;">LOGOUT</button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <header style="margin-bottom: 32px; display: flex; justify-content: space-between; align-items: center;">
+        <div>
+          <h1 style="font-family: 'Orbitron', sans-serif; font-size: 24px; color: #00f0ff;">COMMAND CENTER</h1>
+          <p id="welcomeUser" style="color: var(--text-dim); font-size: 14px; margin-top: 4px;">Loading operator details...</p>
+        </div>
+        <div class="sakuga-panel" style="padding: 10px 20px; font-family: 'Orbitron', sans-serif; font-size: 12px; color: #00f0ff;">
+          STATUS: ONLINE ⚡
+        </div>
+      </header>
+
+      <!-- Metrics Grid -->
+      <div class="metrics-grid">
+        <div class="sakuga-panel metric-card">
+          <div class="metric-title">Current Meal Rate</div>
+          <div class="metric-value highlight-cyan" id="mealRate">65.00 ৳</div>
+        </div>
+        <div class="sakuga-panel metric-card">
+          <div class="metric-title">Total Deposit</div>
+          <div class="metric-value highlight-amber" id="totalDeposit">0.00 ৳</div>
+        </div>
+        <div class="sakuga-panel metric-card">
+          <div class="metric-title">Total Bazar Expense</div>
+          <div class="metric-value highlight-cyan" id="totalBazar">0.00 ৳</div>
+        </div>
+        <div class="sakuga-panel metric-card">
+          <div class="metric-title">My Balance / Due</div>
+          <div class="metric-value highlight-crimson" id="myBalance">0.00 ৳</div>
+        </div>
+      </div>
+
+      <!-- Quick Action Panel -->
+      <div class="sakuga-panel" style="padding: 24px; margin-top: 24px;">
+        <h3 style="font-family: 'Orbitron', sans-serif; font-size: 16px; margin-bottom: 16px; color: #fff;">TODAY'S MEAL STATUS</h3>
+        <p style="color: var(--text-dim); font-size: 13px; margin-bottom: 16px;">Toggle your meal status for today directly to backend API.</p>
+        <div style="display: flex; gap: 12px;">
+          <button class="sakuga-btn" onclick="alert('Meal toggle integration ready!')">TOGGLE BREAKFAST</button>
+          <button class="sakuga-btn" onclick="alert('Meal toggle integration ready!')">TOGGLE LUNCH</button>
+          <button class="sakuga-btn" onclick="alert('Meal toggle integration ready!')">TOGGLE DINNER</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="assets/js/api.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const token = localStorage.getItem("flatcrew_token");
+      const user = JSON.parse(localStorage.getItem("flatcrew_user") || "{}");
+
+      if (!token) {
+        window.location.href = "index.html";
+        return;
+      }
+
+      if (user.name) {
+        document.getElementById("welcomeUser").textContent = `Welcome back, Operator ${user.name} (Room: ${user.room_no || 'N/A'})`;
+      }
+
+      document.getElementById("logoutBtn").addEventListener("click", () => {
+        localStorage.clear();
+        window.location.href = "index.html";
+      });
+    });
+  </script>
+</body>
+</html>
