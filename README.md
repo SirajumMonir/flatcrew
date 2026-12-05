@@ -87,3 +87,4 @@ Developed with ❤️ by Md Sirajum Monir Emon (Nir) as an advanced Web Engineer
 - [Case Study 05: Community Chat & Notice Board API](./docs/05-chat-api.md)
 - [Case Study 06: Sakuga VFX Frontend Architecture & Dashboard Core](./docs/06-frontend-hud.md)
 - [Case Study 07: Daily Meal Toggle & Real-Time State Integration](./docs/07-frontend-meals.md)
+- [Case Study 08: Dynamic Finance Metrics & Summary API Integration](./docs/08-frontend-finance.md)
