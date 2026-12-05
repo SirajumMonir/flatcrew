@@ -1,14 +1,21 @@
-/* Finance API Integration Module */
+/* Finance & Ledger API Integration Module */
 const FinanceManager = {
   async init() {
-    await this.fetchFinanceSummary();
+    await this.refreshAll();
+    this.bindEvents();
+  },
+
+  async refreshAll() {
+    await Promise.all([
+      this.fetchFinanceSummary(),
+      this.fetchDeposits(),
+      this.fetchExpenses()
+    ]);
   },
 
   async fetchFinanceSummary() {
     try {
-      // Corrected endpoint from /finances to /finance/summary based on backend routes
       const res = await API_CONFIG.request("/finance/summary", "GET");
-      
       const data = res.data || res;
 
       if (data.meal_rate !== undefined) {
@@ -23,15 +30,113 @@ const FinanceManager = {
       if (data.my_balance !== undefined) {
         const balanceEl = document.getElementById("myBalance");
         balanceEl.textContent = `${Number(data.my_balance).toFixed(2)} ৳`;
-        
-        if (data.my_balance < 0) {
-          balanceEl.className = "metric-value highlight-crimson"; // Due
-        } else {
-          balanceEl.className = "metric-value highlight-cyan"; // Advance/Balance
-        }
+        balanceEl.className = data.my_balance < 0
+          ? "metric-value highlight-crimson"
+          : "metric-value highlight-cyan";
       }
     } catch (err) {
       console.error("Failed to fetch finance summary:", err);
+    }
+  },
+
+  async fetchDeposits() {
+    const tbody = document.getElementById("depositsTableBody");
+    if (!tbody) return;
+
+    try {
+      const res = await API_CONFIG.request("/deposits", "GET");
+      const list = res.deposits || res.data || [];
+
+      if (!Array.isArray(list) || list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="3" style="padding:12px; color:var(--text-dim);">No deposit records found.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map(item => `
+        <tr style="border-bottom: 1px solid rgba(0, 240, 255, 0.1);">
+          <td style="padding: 10px 8px;">${item.user?.name || `User #${item.user_id}`}</td>
+          <td style="padding: 10px 8px; color: var(--accent-amber); font-weight: 600;">${Number(item.amount).toFixed(2)} ৳</td>
+          <td style="padding: 10px 8px; color: var(--text-dim); font-size: 12px;">${item.date || item.created_at?.split("T")[0] || "-"}</td>
+        </tr>
+      `).join("");
+    } catch (err) {
+      console.error("Failed to fetch deposits:", err);
+    }
+  },
+
+  async fetchExpenses() {
+    const tbody = document.getElementById("expensesTableBody");
+    if (!tbody) return;
+
+    try {
+      const res = await API_CONFIG.request("/expenses", "GET");
+      const list = res.expenses || res.data || [];
+
+      if (!Array.isArray(list) || list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" style="padding:12px; color:var(--text-dim);">No bazar expenses recorded.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map(item => `
+        <tr style="border-bottom: 1px solid rgba(0, 240, 255, 0.1);">
+          <td style="padding: 10px 8px;">${item.description || item.items || "Bazar"}</td>
+          <td style="padding: 10px 8px; color: var(--accent-cyan); font-weight: 600;">${Number(item.amount).toFixed(2)} ৳</td>
+          <td style="padding: 10px 8px; font-size: 13px;">${item.user?.name || `User #${item.user_id}`}</td>
+          <td style="padding: 10px 8px; color: var(--text-dim); font-size: 12px;">${item.date || item.created_at?.split("T")[0] || "-"}</td>
+        </tr>
+      `).join("");
+    } catch (err) {
+      console.error("Failed to fetch expenses:", err);
+    }
+  },
+
+  bindEvents() {
+    const depositForm = document.getElementById("depositForm");
+    if (depositForm) {
+      depositForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const currentUser = JSON.parse(localStorage.getItem("flatcrew_user") || "{}");
+        const amount = parseFloat(document.getElementById("depositAmount").value);
+        const date = document.getElementById("depositDate").value || new Date().toISOString().split("T")[0];
+
+        try {
+          await API_CONFIG.request("/deposits", "POST", {
+            user_id: currentUser.id,
+            amount,
+            date
+          });
+          depositForm.reset();
+          await this.refreshAll();
+          alert("Deposit recorded successfully!");
+        } catch (err) {
+          console.error("Deposit Error:", err.data);
+          alert(err.data?.message || "Failed to add deposit. Check manager permissions.");
+        }
+      });
+    }
+
+    const expenseForm = document.getElementById("expenseForm");
+    if (expenseForm) {
+      expenseForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const description = document.getElementById("expenseDesc").value;
+        const amount = parseFloat(document.getElementById("expenseAmount").value);
+        const date = document.getElementById("expenseDate").value || new Date().toISOString().split("T")[0];
+
+        try {
+          await API_CONFIG.request("/expenses", "POST", {
+            description,
+            amount,
+            date
+          });
+          expenseForm.reset();
+          await this.refreshAll();
+          alert("Bazar expense added successfully!");
+        } catch (err) {
+          console.error("Expense Error:", err.data);
+          alert(err.data?.message || "Failed to add bazar expense.");
+        }
+      });
     }
   }
 };
