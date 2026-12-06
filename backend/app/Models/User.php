@@ -41,4 +41,9 @@ class User extends Authenticatable
     {
         return $this->belongsTo(Flat::class);
     }
+
+    public function joinRequests()
+    {
+        return $this->hasMany(FlatJoinRequest::class);
+    }
 }

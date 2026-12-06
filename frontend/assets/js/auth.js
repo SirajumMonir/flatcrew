@@ -1,6 +1,6 @@
 document.addEventListener("DOMContentLoaded", () => {
   const loginForm = document.getElementById("loginForm");
-  
+
   if (loginForm) {
     loginForm.addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -11,15 +11,18 @@ document.addEventListener("DOMContentLoaded", () => {
       try {
         errorMsg.textContent = "";
         const res = await API_CONFIG.request("/login", "POST", { email, password });
-        
-        // Save Token & User Info
+
         localStorage.setItem("flatcrew_token", res.token);
         localStorage.setItem("flatcrew_user", JSON.stringify(res.user));
 
-        // Redirect to Dashboard
         window.location.href = "dashboard.html";
       } catch (err) {
-        errorMsg.textContent = err.data?.message || "Login failed. Check credentials.";
+        const message = err?.data?.message || "Login failed. Check credentials.";
+        errorMsg.textContent = message;
+        if (typeof window.showSakugaToast === "function") {
+          const toastType = err?.data?.join_status === "pending" ? "warning" : "error";
+          window.showSakugaToast(message, toastType);
+        }
       }
     });
   }

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Flat;
+use App\Models\FlatJoinRequest;
 use App\Models\Meal;
 use App\Models\MealRequest;
 use App\Models\Message;
@@ -54,7 +55,7 @@ class MultiTenantIsolationAndMealApprovalTest extends TestCase
         ])->assertStatus(422)
             ->assertJsonValidationErrors(['flat_code']);
 
-        // 3. Join Existing Flat -> attaches to same flat_id and assigns member
+        // 3. Join Existing Flat -> creates a pending FlatJoinRequest without immediate token or flat_id
         $joinRes = $this->postJson('/api/register', [
             'mode' => 'join',
             'flat_code' => strtolower($flatCode),
@@ -66,9 +67,66 @@ class MultiTenantIsolationAndMealApprovalTest extends TestCase
         ]);
 
         $joinRes->assertCreated()
+            ->assertJsonPath('pending_approval', true)
+            ->assertJsonPath('join_status', 'pending')
+            ->assertJsonPath('token', null)
+            ->assertJsonPath('user.flat_id', null)
+            ->assertJsonPath('user.status', 'inactive')
+            ->assertJsonPath('join_request.status', 'pending');
+
+        $joinReqId = $joinRes->json('join_request.id');
+
+        // Pending applicant cannot log in before manager approval
+        $this->postJson('/api/login', [
+            'email' => 'bob@flatcrew.test',
+            'password' => 'secret123',
+        ])->assertForbidden()
+            ->assertJsonPath('join_status', 'pending');
+
+        // 4. Flat manager reviews and approves Bob's join request
+        $manager = User::where('email', 'alice@flatcrew.test')->first();
+        Sanctum::actingAs($manager);
+
+        $this->getJson('/api/join-requests')
+            ->assertOk()
+            ->assertJsonPath('pending_count', 1)
+            ->assertJsonPath('join_requests.0.id', $joinReqId);
+
+        $this->patchJson("/api/join-requests/{$joinReqId}/approve")
+            ->assertOk()
+            ->assertJsonPath('join_request.status', 'approved');
+
+        // Approved user can now log in and access the flat
+        $loginRes = $this->postJson('/api/login', [
+            'email' => 'bob@flatcrew.test',
+            'password' => 'secret123',
+        ]);
+        $loginRes->assertOk()
             ->assertJsonPath('user.role', 'member')
             ->assertJsonPath('user.flat_id', $flatId)
             ->assertJsonPath('user.flat.flat_code', $flatCode);
+
+        // 5. Rejected join applicant remains blocked from flat access
+        $rejectRes = $this->postJson('/api/register', [
+            'mode' => 'join',
+            'flat_code' => $flatCode,
+            'name' => 'Eve Declined',
+            'email' => 'eve@flatcrew.test',
+            'room_no' => '406',
+            'password' => 'secret123',
+            'password_confirmation' => 'secret123',
+        ])->assertCreated();
+
+        Sanctum::actingAs($manager);
+        $this->patchJson('/api/join-requests/' . $rejectRes->json('join_request.id') . '/reject')
+            ->assertOk()
+            ->assertJsonPath('join_request.status', 'rejected');
+
+        $this->postJson('/api/login', [
+            'email' => 'eve@flatcrew.test',
+            'password' => 'secret123',
+        ])->assertForbidden()
+            ->assertJsonPath('join_status', 'rejected');
     }
 
     public function test_zero_cross_flat_data_leakage_across_all_endpoints(): void
@@ -89,11 +147,13 @@ class MultiTenantIsolationAndMealApprovalTest extends TestCase
         $msgB = Message::create(['flat_id' => $flatB->id, 'user_id' => $managerB->id, 'body' => 'Beta Private Notice', 'media_type' => 'text']);
         $mealB = Meal::create(['flat_id' => $flatB->id, 'user_id' => $memberB->id, 'date' => '2026-12-06', 'morning_meal' => true, 'noon_meal' => true, 'night_meal' => true]);
         $reqB = MealRequest::create(['flat_id' => $flatB->id, 'user_id' => $memberB->id, 'date' => '2026-12-06', 'meal_slot' => 'morning_meal', 'requested_state' => false, 'status' => 'pending']);
+        $joinReqB = FlatJoinRequest::create(['flat_id' => $flatB->id, 'user_id' => $memberB->id, 'status' => 'pending']);
 
         // Act as Flat A manager -> must see ZERO Flat B records and be blocked on cross-flat mutations
         Sanctum::actingAs($managerA);
 
         $this->getJson('/api/members')->assertOk()->assertJsonCount(2, 'members');
+        $this->getJson('/api/join-requests')->assertOk()->assertJsonCount(0, 'join_requests');
         $this->getJson('/api/deposits?month_year=2026-12')->assertOk()->assertJsonCount(0, 'deposits');
         $this->getJson('/api/expenses?month_year=2026-12')->assertOk()->assertJsonCount(0, 'expenses');
         $this->getJson('/api/bills?month_year=2026-12')->assertOk()->assertJsonPath('bills.electricity_bill', '0.00');
@@ -105,6 +165,9 @@ class MultiTenantIsolationAndMealApprovalTest extends TestCase
         // Cross-flat mutations strictly forbidden (403)
         $this->postJson('/api/deposits', ['user_id' => $memberB->id, 'amount' => 100, 'date' => '2026-12-06'])->assertForbidden();
         $this->putJson('/api/manager/transfer', ['new_manager_id' => $memberB->id])->assertForbidden();
+        $this->deleteJson("/api/members/{$memberB->id}")->assertForbidden();
+        $this->patchJson("/api/join-requests/{$joinReqB->id}/approve")->assertForbidden();
+        $this->patchJson("/api/join-requests/{$joinReqB->id}/reject")->assertForbidden();
         $this->patchJson("/api/messages/{$msgB->id}/pin")->assertForbidden();
         $this->patchJson("/api/meal-requests/{$reqB->id}/approve")->assertForbidden();
         $this->patchJson("/api/meal-requests/{$reqB->id}/reject")->assertForbidden();

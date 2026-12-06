@@ -9,18 +9,19 @@ use Symfony\Component\HttpFoundation\Response;
 class EnsureFlatMembership
 {
     /**
-     * Ensure the authenticated user is attached to a flat tenant.
+     * Ensure the authenticated user is actively attached to a flat tenant.
      */
     public function handle(Request $request, Closure $next): Response
     {
-        if (!$request->user() || !$request->user()->flat_id) {
+        $user = $request->user();
+
+        if (!$user || !$user->flat_id || $user->status !== 'active') {
             return response()->json([
                 'status' => 'error',
-                'message' => 'Flat tenant membership required.',
+                'message' => 'Active flat tenant membership required.',
             ], 403);
         }
 
         return $next($request);
     }
 }
-

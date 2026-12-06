@@ -58,6 +58,7 @@
           <li class="nav-item"><a href="#" data-target="view-meals">🍽️ Meal Manager</a></li>
           <li class="nav-item"><a href="#" data-target="view-finance">💰 Finance Ledger</a></li>
           <li class="nav-item"><a href="#" data-target="view-chat">💬 Community Chat</a></li>
+          <li class="nav-item"><a href="#" data-target="view-members">🛡️ Lobby &amp; Members <span id="pendingJoinBadge" style="display:none; margin-left:6px; padding:1px 6px; border:1.5px solid var(--sk-ink); background:var(--sk-acc); color:#fff; font-size:9px; font-weight:800;">0</span></a></li>
         </ul>
       </div>
       <div>
@@ -555,6 +556,68 @@
                 <button type="submit" class="sakuga-btn" style="padding: 10px 20px;">TRANSMIT ➤</button>
               </form>
             </div>
+      </section>
+
+      <!-- VIEW 5: LOBBY & MEMBERS (JOIN APPROVALS & KICK MANAGEMENT) -->
+      <section id="view-members" class="view-section">
+        <div class="ledger-grid" style="margin-top: 0;">
+          <!-- Active Flat Lobby Roster -->
+          <div id="lobbyMembersPanel" class="sakuga-panel" style="padding: 24px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+              <h3 style="font-family: 'Orbitron', sans-serif; font-size: 15px; color: var(--sk-pri);">🛡️ FLAT LOBBY OPERATORS</h3>
+              <span style="font-family: 'Orbitron', sans-serif; font-size: 10px; color: var(--sk-ink-dim);">ACTIVE ROSTER</span>
+            </div>
+            <p style="font-size: 12px; color: var(--sk-ink-dim); margin-bottom: 12px;">
+              Active members inside this flat lobby. Managers can remove operators to revoke access immediately.
+            </p>
+            <div class="hud-scroll-box">
+              <table class="hud-table">
+                <thead>
+                  <tr>
+                    <th>OPERATOR</th>
+                    <th>ROOM</th>
+                    <th>ROLE</th>
+                    <th style="text-align:right;">ACTION</th>
+                  </tr>
+                </thead>
+                <tbody id="lobbyMembersTableBody">
+                  <tr><td colspan="4" style="padding:14px; text-align:center; color:var(--sk-ink-dim);">Loading flat operators...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Pending Flat Join Requests (Manager Only) -->
+          <div id="joinRequestsPanel" class="sakuga-panel" data-role="manager" style="padding: 24px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+              <h3 style="font-family: 'Orbitron', sans-serif; font-size: 15px; color: var(--sk-acc);">⏳ FLAT JOIN REQUESTS</h3>
+              <span style="font-family: 'Orbitron', sans-serif; font-size: 10px; color: var(--sk-ink-dim);">MANAGER APPROVAL QUEUE</span>
+            </div>
+            <p style="font-size: 12px; color: var(--sk-ink-dim); margin-bottom: 12px;">
+              Review applicants requesting access via your flat invite code. Approve to attach them as an active member.
+            </p>
+            <div class="hud-scroll-box">
+              <table class="hud-table">
+                <thead>
+                  <tr>
+                    <th>APPLICANT</th>
+                    <th>ROOM</th>
+                    <th>STATUS</th>
+                    <th style="text-align:right;">DECISION</th>
+                  </tr>
+                </thead>
+                <tbody id="joinRequestsTableBody">
+                  <tr><td colspan="4" style="padding:14px; text-align:center; color:var(--sk-ink-dim);">Checking join requests...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div data-role-notice="member" class="sakuga-panel"
+          style="display:none; padding:16px 20px; margin-top:20px; font-size:12px; font-weight:500; color:var(--sk-ink-dim);">
+          MEMBER ACCESS: Only the active Flat Manager can approve join requests or remove members from the lobby.
+        </div>
       </section>
     </main>
   </div>

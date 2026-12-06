@@ -48,6 +48,8 @@ class RbacAndManagerTransferTest extends TestCase
             'wifi_bill' => 1000,
         ])->assertForbidden();
         $this->putJson('/api/manager/transfer', ['new_manager_id' => $member->id])->assertForbidden();
+        $this->getJson('/api/join-requests')->assertForbidden();
+        $this->deleteJson("/api/members/{$manager->id}")->assertForbidden();
 
         // Allowed read, meal request, and community chat actions (including same-flat pin/unpin)
         $this->getJson('/api/deposits')->assertOk();
@@ -143,6 +145,40 @@ class RbacAndManagerTransferTest extends TestCase
         // New manager now has manager clearance
         Sanctum::actingAs($member->fresh());
         $this->putJson('/api/bills', ['month_year' => '2026-12', 'wifi_bill' => 1100])->assertOk();
+    }
+
+    public function test_manager_can_kick_member_and_immediately_revoke_access(): void
+    {
+        $manager = User::factory()->create(['role' => 'manager', 'status' => 'active']);
+        $member = User::factory()->create([
+            'flat_id' => $manager->flat_id,
+            'role' => 'member',
+            'status' => 'active',
+            'email' => 'kicked@flatcrew.test',
+        ]);
+        $member->createToken('active_device_token');
+        $this->assertDatabaseCount('personal_access_tokens', 1);
+
+        Sanctum::actingAs($manager);
+
+        // Manager cannot kick self
+        $this->deleteJson("/api/members/{$manager->id}")->assertStatus(422);
+
+        // Manager removes member from lobby
+        $this->deleteJson("/api/members/{$member->id}")
+            ->assertOk()
+            ->assertJsonPath('removed_user_id', $member->id);
+
+        $member->refresh();
+        $this->assertNull($member->flat_id);
+        $this->assertEquals('inactive', $member->status);
+        $this->assertDatabaseCount('personal_access_tokens', 0);
+
+        // EnsureFlatMembership blocks kicked operator across protected routes
+        Sanctum::actingAs($member);
+        $this->getJson('/api/meals')->assertForbidden();
+        $this->getJson('/api/finance/summary')->assertForbidden();
+        $this->getJson('/api/messages')->assertForbidden();
     }
 }
 

@@ -121,6 +121,18 @@
 
       <div id="errorMsg"></div>
 
+      <div id="pendingApprovalPanel" style="display: none; padding: 18px; border: 2px solid var(--sk-ink); background: var(--sk-surface-alt); box-shadow: 4px 4px 0 var(--sk-ink); margin-bottom: 16px;">
+        <div style="font-family: var(--font-hud); font-size: 12px; font-weight: 800; color: var(--sk-acc); letter-spacing: 1px; margin-bottom: 8px;">
+          ⏳ PENDING MANAGER APPROVAL
+        </div>
+        <p id="pendingFlatLabel" style="font-size: 13px; color: var(--sk-ink); line-height: 1.5; margin-bottom: 14px;">
+          Your request to join the flat lobby has been submitted. You can sign in once the flat manager approves your request.
+        </p>
+        <a href="index.html" class="sakuga-btn" style="display: block; text-align: center; text-decoration: none; width: 100%;">
+          RETURN TO LOGIN TERMINAL
+        </a>
+      </div>
+
       <div class="mode-switch" role="tablist" aria-label="Flat Onboarding Mode">
         <button type="button" id="modeCreateBtn" class="sakuga-btn mode-btn active">CREATE NEW FLAT</button>
         <button type="button" id="modeJoinBtn" class="sakuga-btn sakuga-btn--ghost mode-btn">JOIN BY CODE</button>
@@ -227,6 +239,22 @@
         try {
           const res = await API_CONFIG.request("/register", "POST", payload);
 
+          if (res.pending_approval) {
+            form.style.display = "none";
+            const modeSwitch = document.querySelector(".mode-switch");
+            if (modeSwitch) modeSwitch.style.display = "none";
+            const pendingPanel = document.getElementById("pendingApprovalPanel");
+            const pendingLabel = document.getElementById("pendingFlatLabel");
+            if (pendingLabel && res.flat?.name) {
+              pendingLabel.textContent = `Request queued for "${res.flat.name}" (${res.flat.flat_code || ""}). Your account is awaiting approval from the flat manager before terminal access is granted.`;
+            }
+            if (pendingPanel) pendingPanel.style.display = "block";
+            if (typeof window.showSakugaToast === "function") {
+              window.showSakugaToast(res.message || "Join request submitted! Pending Manager Approval.", "info");
+            }
+            return;
+          }
+
           if (res.token) {
             localStorage.setItem("flatcrew_token", res.token);
             if (res.user) {
@@ -234,7 +262,6 @@
             }
             window.location.href = "dashboard.html";
           } else {
-            // If backend doesn't auto-issue token on register, redirect to login
             window.location.href = "index.html";
           }
         } catch (err) {

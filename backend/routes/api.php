@@ -45,5 +45,9 @@ Route::middleware(['auth:sanctum', 'flat'])->group(function () {
         Route::post('/expenses', [FinanceController::class, 'storeExpense']);
         Route::put('/bills', [FinanceController::class, 'updateMonthlyBills']);
         Route::put('/manager/transfer', [AuthController::class, 'transferManager']);
+        Route::delete('/members/{user}', [AuthController::class, 'removeMember']);
+        Route::get('/join-requests', [AuthController::class, 'joinRequests']);
+        Route::patch('/join-requests/{flatJoinRequest}/approve', [AuthController::class, 'approveJoinRequest']);
+        Route::patch('/join-requests/{flatJoinRequest}/reject', [AuthController::class, 'rejectJoinRequest']);
     });
 });

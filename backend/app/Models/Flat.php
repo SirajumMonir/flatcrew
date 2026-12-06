@@ -58,6 +58,11 @@ class Flat extends Model
         return $this->hasMany(MealRequest::class);
     }
 
+    public function joinRequests()
+    {
+        return $this->hasMany(FlatJoinRequest::class);
+    }
+
     public function deposits()
     {
         return $this->hasMany(Deposit::class);
