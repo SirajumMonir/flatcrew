@@ -10,6 +10,7 @@ class MonthlyBill extends Model
     use HasFactory;
 
     protected $fillable = [
+        'flat_id',
         'month_year',
         'electricity_bill',
         'gas_bill',
@@ -27,5 +28,10 @@ class MonthlyBill extends Model
             'maid_bill' => 'decimal:2',
             'other_fixed' => 'decimal:2',
         ];
+    }
+
+    public function flat()
+    {
+        return $this->belongsTo(Flat::class);
     }
 }

@@ -10,6 +10,7 @@ class Meal extends Model
     use HasFactory;
 
     protected $fillable = [
+        'flat_id',
         'user_id',
         'date',
         'morning_meal',
@@ -26,6 +27,11 @@ class Meal extends Model
             'night_meal' => 'boolean',
             'is_locked' => 'boolean',
         ];
+    }
+
+    public function flat()
+    {
+        return $this->belongsTo(Flat::class);
     }
 
     public function user()

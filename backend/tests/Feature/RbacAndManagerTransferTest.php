@@ -17,6 +17,7 @@ class RbacAndManagerTransferTest extends TestCase
         $manager = User::factory()->create(['role' => 'manager']);
         $member = User::factory()->create(['role' => 'member']);
         $msg = Message::create([
+            'flat_id' => $manager->flat_id,
             'user_id' => $manager->id,
             'body' => 'Monthly meeting tonight',
             'media_type' => 'text',
@@ -60,6 +61,7 @@ class RbacAndManagerTransferTest extends TestCase
         $manager = User::factory()->create(['role' => 'manager']);
         $member = User::factory()->create(['role' => 'member']);
         $msg = Message::create([
+            'flat_id' => $manager->flat_id,
             'user_id' => $manager->id,
             'body' => 'Gas bill due on 10th',
             'media_type' => 'text',

@@ -75,6 +75,11 @@
             details...</p>
         </div>
         <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+            <div id="flatCodePanel" class="sakuga-panel"
+              style="padding: 8px 14px; font-family: 'Orbitron', sans-serif; font-size: 11px; font-weight: 800; color: var(--sk-ink); display: flex; align-items: center; gap: 8px;">
+              <span>LOBBY: <strong id="flatCodeDisplay" style="color: var(--sk-pri);">--</strong></span>
+              <button type="button" id="copyFlatCodeBtn" class="sakuga-btn sakuga-btn--ghost sakuga-btn--sm" style="padding: 3px 8px; font-size: 9px;">📋 COPY</button>
+            </div>
             <div id="roleBadge" class="sakuga-panel"
               style="padding: 10px 16px; font-family: 'Orbitron', sans-serif; font-size: 11px; font-weight: 800; color: var(--sk-pri);">
               CLEARANCE: SYNCING...
@@ -115,8 +120,7 @@
             <span id="mealDateBadge"
               style="font-family: 'Orbitron', sans-serif; font-size: 11px; font-weight: 800; color: var(--sk-pri);"></span>
           </div>
-          <p style="color: var(--text-dim); font-size: 13px; margin-bottom: 16px;">Toggle your meal state directly to
-            the backend API.</p>
+          <p style="color: var(--text-dim); font-size: 13px; margin-bottom: 16px;">Managers toggle meals directly; Members submit a request for Manager approval.</p>
           <div style="display: flex; gap: 12px; flex-wrap: wrap;">
             <button id="btn-breakfast" class="sakuga-btn">BREAKFAST: LOADING...</button>
             <button id="btn-lunch" class="sakuga-btn">LUNCH: LOADING...</button>
@@ -212,6 +216,53 @@
                 </div>
               </div>
             </div>
+
+          <!-- Pending Meal Change Requests (Manager Approval Queue) -->
+          <div id="mealRequestsManagerPanel" class="sakuga-panel" data-role="manager" style="padding: 24px; margin-top: 24px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+              <h3 style="font-family: 'Orbitron', sans-serif; font-size: 15px; color: var(--sk-acc);">⏳ PENDING MEAL REQUESTS</h3>
+              <span style="font-family: 'Orbitron', sans-serif; font-size: 11px; color: var(--sk-ink-dim);">APPROVAL QUEUE</span>
+            </div>
+            <div style="overflow-x: auto;">
+              <table class="hud-table">
+                <thead>
+                  <tr>
+                    <th>OPERATOR</th>
+                    <th>DATE</th>
+                    <th>SLOT</th>
+                    <th>REQUESTED</th>
+                    <th style="text-align:right;">ACTION</th>
+                  </tr>
+                </thead>
+                <tbody id="mealRequestsTableBody">
+                  <tr><td colspan="5" style="padding:14px; text-align:center; color:var(--sk-ink-dim);">Checking approval queue...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Member Meal Request Status Strip -->
+          <div id="myMealRequestsPanel" class="sakuga-panel" data-role-notice="member" style="display: none; padding: 24px; margin-top: 24px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+              <h3 style="font-family: 'Orbitron', sans-serif; font-size: 15px; color: var(--sk-pri);">⏳ MY MEAL CHANGE REQUESTS</h3>
+              <span style="font-family: 'Orbitron', sans-serif; font-size: 11px; color: var(--sk-ink-dim);">MANAGER REVIEW</span>
+            </div>
+            <div style="overflow-x: auto;">
+              <table class="hud-table">
+                <thead>
+                  <tr>
+                    <th>DATE</th>
+                    <th>SLOT</th>
+                    <th>REQUESTED</th>
+                    <th>STATUS</th>
+                  </tr>
+                </thead>
+                <tbody id="myMealRequestsBody">
+                  <tr><td colspan="4" style="padding:14px; text-align:center; color:var(--sk-ink-dim);">No recent meal requests.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
       </section>
 
       <!-- VIEW 3: FINANCE LEDGER -->

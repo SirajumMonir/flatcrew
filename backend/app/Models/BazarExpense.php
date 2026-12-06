@@ -10,6 +10,7 @@ class BazarExpense extends Model
     use HasFactory;
 
     protected $fillable = [
+        'flat_id',
         'user_id',
         'title',
         'amount',
@@ -23,6 +24,11 @@ class BazarExpense extends Model
         return [
             'amount' => 'decimal:2',
         ];
+    }
+
+    public function flat()
+    {
+        return $this->belongsTo(Flat::class);
     }
 
     public function user()

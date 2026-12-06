@@ -70,6 +70,24 @@
       margin-bottom: 8px;
     }
 
+    .mode-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .mode-btn {
+      padding: 10px 12px;
+      font-size: 10px;
+      letter-spacing: 1.2px;
+    }
+
+    .mode-btn.active {
+      background: var(--sk-pri);
+      color: #ffffff;
+    }
+
     #errorMsg {
       color: var(--neon-pink);
       font-size: 12px;
@@ -103,7 +121,22 @@
 
       <div id="errorMsg"></div>
 
+      <div class="mode-switch" role="tablist" aria-label="Flat Onboarding Mode">
+        <button type="button" id="modeCreateBtn" class="sakuga-btn mode-btn active">CREATE NEW FLAT</button>
+        <button type="button" id="modeJoinBtn" class="sakuga-btn sakuga-btn--ghost mode-btn">JOIN BY CODE</button>
+      </div>
+
       <form id="registerForm">
+        <div id="flatNameGroup" class="sakuga-group">
+          <label>FLAT / MESS NAME</label>
+          <input type="text" id="regFlatName" class="sakuga-input" placeholder="e.g. FlatCrew Alpha" required>
+        </div>
+
+        <div id="flatCodeGroup" class="sakuga-group" style="display: none;">
+          <label>FLAT INVITE CODE</label>
+          <input type="text" id="regFlatCode" class="sakuga-input" placeholder="e.g. FC-8492KX" style="text-transform: uppercase;">
+        </div>
+
         <div class="sakuga-group">
           <label>OPERATOR NAME</label>
           <input type="text" id="regName" class="sakuga-input" placeholder="e.g. Md Sirajum Monir" required>
@@ -141,6 +174,32 @@
     document.addEventListener("DOMContentLoaded", () => {
       const form = document.getElementById("registerForm");
       const errorDiv = document.getElementById("errorMsg");
+      const modeCreateBtn = document.getElementById("modeCreateBtn");
+      const modeJoinBtn = document.getElementById("modeJoinBtn");
+      const flatNameGroup = document.getElementById("flatNameGroup");
+      const flatCodeGroup = document.getElementById("flatCodeGroup");
+      const regFlatName = document.getElementById("regFlatName");
+      const regFlatCode = document.getElementById("regFlatCode");
+      let currentMode = "create";
+
+      function setMode(nextMode) {
+        currentMode = nextMode;
+        const isCreate = nextMode === "create";
+
+        modeCreateBtn.classList.toggle("active", isCreate);
+        modeCreateBtn.classList.toggle("sakuga-btn--ghost", !isCreate);
+        modeJoinBtn.classList.toggle("active", !isCreate);
+        modeJoinBtn.classList.toggle("sakuga-btn--ghost", isCreate);
+
+        flatNameGroup.style.display = isCreate ? "block" : "none";
+        flatCodeGroup.style.display = isCreate ? "none" : "block";
+        regFlatName.required = isCreate;
+        regFlatCode.required = !isCreate;
+        errorDiv.textContent = "";
+      }
+
+      modeCreateBtn.addEventListener("click", () => setMode("create"));
+      modeJoinBtn.addEventListener("click", () => setMode("join"));
 
       form.addEventListener("submit", async (e) => {
         e.preventDefault();
@@ -150,15 +209,23 @@
         const email = document.getElementById("regEmail").value.trim();
         const room_no = document.getElementById("regRoom").value.trim();
         const password = document.getElementById("regPassword").value;
+        const payload = {
+          mode: currentMode,
+          name,
+          email,
+          room_no,
+          password,
+          password_confirmation: password
+        };
+
+        if (currentMode === "create") {
+          payload.flat_name = regFlatName.value.trim();
+        } else {
+          payload.flat_code = regFlatCode.value.trim().toUpperCase();
+        }
 
         try {
-          const res = await API_CONFIG.request("/register", "POST", {
-            name,
-            email,
-            room_no,
-            password,
-            password_confirmation: password
-          });
+          const res = await API_CONFIG.request("/register", "POST", payload);
 
           if (res.token) {
             localStorage.setItem("flatcrew_token", res.token);

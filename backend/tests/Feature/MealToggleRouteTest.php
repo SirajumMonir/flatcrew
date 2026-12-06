@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Flat;
 use App\Models\MessSetting;
 use App\Models\User;
 use Carbon\Carbon;
@@ -28,48 +29,55 @@ class MealToggleRouteTest extends TestCase
         $response->assertUnauthorized();
     }
 
-    public function test_authenticated_user_can_toggle_meals_without_404(): void
+    public function test_manager_can_toggle_meals_directly_and_member_creates_pending_request(): void
     {
         Carbon::setTestNow(Carbon::parse('2026-12-06 10:00:00'));
-        MessSetting::create(['meal_cutoff_time' => '21:00:00']);
-
-        $member = User::factory()->create(['role' => 'member']);
-        Sanctum::actingAs($member);
-
-        // First toggle creates today's meal (default 1) and flips breakfast -> 0
-        $offResponse = $this->postJson('/api/meals/toggle', [
-            'meal_type' => 'breakfast',
+        $flat = Flat::factory()->create();
+        MessSetting::create([
+            'flat_id' => $flat->id,
+            'meal_cutoff_time' => '21:00:00',
         ]);
 
-        $offResponse->assertOk()
+        $manager = User::factory()->create(['flat_id' => $flat->id, 'role' => 'manager']);
+        $member = User::factory()->create(['flat_id' => $flat->id, 'role' => 'member']);
+
+        // Manager direct toggle applies immediately
+        Sanctum::actingAs($manager);
+
+        $this->postJson('/api/meals/toggle', ['meal_type' => 'breakfast'])
+            ->assertOk()
             ->assertJsonPath('status', 'success')
+            ->assertJsonPath('mode', 'applied')
             ->assertJsonPath('meal.morning_meal', false)
             ->assertJsonPath('meal.noon_meal', true)
             ->assertJsonPath('meal.night_meal', true);
 
-        // Second toggle flips breakfast back -> 1
-        $onResponse = $this->postJson('/api/meals/toggle', [
-            'meal_type' => 'breakfast',
-        ]);
-
-        $onResponse->assertOk()
+        $this->postJson('/api/meals/toggle', ['meal_type' => 'breakfast'])
+            ->assertOk()
             ->assertJsonPath('meal.morning_meal', true);
 
-        // Toggle dinner -> 0
-        $dinnerOff = $this->postJson('/api/meals/toggle', [
-            'meal_type' => 'dinner',
-        ]);
+        // Member toggle submits pending approval request (202)
+        Sanctum::actingAs($member);
 
-        $dinnerOff->assertOk()
-            ->assertJsonPath('meal.night_meal', false);
+        $this->postJson('/api/meals/toggle', ['meal_type' => 'dinner'])
+            ->assertStatus(202)
+            ->assertJsonPath('status', 'pending')
+            ->assertJsonPath('mode', 'requested')
+            ->assertJsonPath('meal_request.meal_slot', 'night_meal')
+            ->assertJsonPath('meal_request.requested_state', false)
+            ->assertJsonPath('meal_request.status', 'pending');
     }
 
     public function test_cutoff_time_blocks_member_but_allows_manager_and_rejects_invalid_meal_type(): void
     {
         Carbon::setTestNow(Carbon::parse('2026-12-06 22:00:00'));
-        MessSetting::create(['meal_cutoff_time' => '21:00:00']);
+        $flat = Flat::factory()->create();
+        MessSetting::create([
+            'flat_id' => $flat->id,
+            'meal_cutoff_time' => '21:00:00',
+        ]);
 
-        $member = User::factory()->create(['role' => 'member']);
+        $member = User::factory()->create(['flat_id' => $flat->id, 'role' => 'member']);
         Sanctum::actingAs($member);
 
         $this->postJson('/api/meals/toggle', ['meal_type' => 'lunch'])
@@ -80,7 +88,7 @@ class MealToggleRouteTest extends TestCase
             ->assertStatus(422)
             ->assertJsonValidationErrors(['meal_type']);
 
-        $manager = User::factory()->create(['role' => 'manager']);
+        $manager = User::factory()->create(['flat_id' => $flat->id, 'role' => 'manager']);
         Sanctum::actingAs($manager);
 
         $this->postJson('/api/meals/toggle', ['meal_type' => 'lunch'])
@@ -88,4 +96,3 @@ class MealToggleRouteTest extends TestCase
             ->assertJsonPath('meal.noon_meal', false);
     }
 }
-

@@ -31,7 +31,8 @@ const RbacManager = {
         localStorage.setItem("flatcrew_user", JSON.stringify(res.user));
         const welcomeEl = document.getElementById("welcomeUser");
         if (welcomeEl && res.user.name) {
-          welcomeEl.textContent = `Welcome back, Operator ${res.user.name} (Room: ${res.user.room_no || "N/A"})`;
+          const flatLabel = res.user.flat?.name ? ` • ${res.user.flat.name}` : "";
+          welcomeEl.textContent = `Welcome back, Operator ${res.user.name} (Room: ${res.user.room_no || "N/A"})${flatLabel}`;
         }
         this.applyPermissions();
       }
@@ -54,6 +55,11 @@ const RbacManager = {
       roleBadge.textContent = isMgr ? "CLEARANCE: MANAGER ⚡" : "CLEARANCE: MEMBER";
       roleBadge.style.borderColor = "var(--sk-ink)";
       roleBadge.style.color = isMgr ? "var(--sk-acc)" : "var(--sk-pri)";
+    }
+
+    const flatCodeDisplay = document.getElementById("flatCodeDisplay");
+    if (flatCodeDisplay) {
+      flatCodeDisplay.textContent = user.flat?.flat_code || "--";
     }
 
     document.querySelectorAll('[data-role="manager"]').forEach(el => {
@@ -106,6 +112,32 @@ const RbacManager = {
   bindEvents() {
     if (this.eventsBound) return;
     this.eventsBound = true;
+
+    const copyBtn = document.getElementById("copyFlatCodeBtn");
+    if (copyBtn) {
+      copyBtn.addEventListener("click", async () => {
+        const code = this.getCurrentUser().flat?.flat_code;
+        if (!code) {
+          this.notify("Flat invite code unavailable.", "warning");
+          return;
+        }
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(code);
+          } else {
+            const temp = document.createElement("textarea");
+            temp.value = code;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand("copy");
+            temp.remove();
+          }
+          this.notify(`Flat invite code copied: ${code}`, "success");
+        } catch {
+          this.notify(`Invite Code: ${code}`, "info");
+        }
+      });
+    }
 
     const initiateBtn = document.getElementById("initiateTransferBtn");
     const confirmBox = document.getElementById("transferConfirmBox");
@@ -161,6 +193,9 @@ const RbacManager = {
           }
           if (typeof FinanceManager !== "undefined") {
             await FinanceManager.refreshAll();
+          }
+          if (typeof MealManager !== "undefined") {
+            await MealManager.fetchMealRequests();
           }
           this.notify(res?.message || "Manager clearance transferred successfully.", "success");
         } catch (err) {

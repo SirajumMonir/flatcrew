@@ -10,6 +10,7 @@ class MessSetting extends Model
     use HasFactory;
 
     protected $fillable = [
+        'flat_id',
         'flat_name',
         'mess_mode',
         'cooking_type',
@@ -25,5 +26,10 @@ class MessSetting extends Model
             'has_breakfast' => 'boolean',
             'breakfast_weight' => 'decimal:2',
         ];
+    }
+
+    public function flat()
+    {
+        return $this->belongsTo(Flat::class);
     }
 }

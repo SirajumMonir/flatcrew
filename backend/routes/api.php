@@ -1,29 +1,29 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
-use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Api\MessSettingController;
-use App\Http\Controllers\Api\MealController;
 use App\Http\Controllers\Api\FinanceController;
+use App\Http\Controllers\Api\MealController;
 use App\Http\Controllers\Api\MessageController;
+use App\Http\Controllers\Api\MessSettingController;
+use Illuminate\Support\Facades\Route;
 
-// Public Authentication Routes
+// Public Authentication & Flat Onboarding Routes
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
 
-// Protected Routes (Requires Bearer Token)
-Route::middleware('auth:sanctum')->group(function () {
+// Protected Tenant-Scoped Routes (Requires Bearer Token + Active Flat Membership)
+Route::middleware(['auth:sanctum', 'flat'])->group(function () {
     Route::get('/me', [AuthController::class, 'me']);
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/members', [AuthController::class, 'members']);
 
-    // Read & Member-Accessible Routes
+    // Flat Mess Settings (Read for all flatmates, Write for manager)
     Route::get('/settings', [MessSettingController::class, 'index']);
 
-    // Meal Management Routes
+    // Meal Roster & Request Queue Routes
     Route::get('/meals', [MealController::class, 'index']);
-    Route::post('/meals', [MealController::class, 'storeOrUpdate']);
     Route::post('/meals/toggle', [MealController::class, 'toggle']);
+    Route::get('/meal-requests', [MealController::class, 'requests']);
 
     // Finance Read Routes
     Route::get('/deposits', [FinanceController::class, 'getDeposits']);
@@ -31,13 +31,16 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/bills', [FinanceController::class, 'getMonthlyBills']);
     Route::get('/finance/summary', [FinanceController::class, 'getMonthlySummary']);
 
-    // Community Chat & Notice Board Routes (All operators can view & chat)
+    // Community Chat & Notice Board Routes (Scoped to flat_id)
     Route::get('/messages', [MessageController::class, 'index']);
     Route::post('/messages', [MessageController::class, 'store']);
 
-    // Manager-Only Administrative Routes
+    // Manager-Only Administrative Routes (Scoped to flat_id)
     Route::middleware('manager')->group(function () {
         Route::put('/settings', [MessSettingController::class, 'update']);
+        Route::post('/meals', [MealController::class, 'storeOrUpdate']);
+        Route::patch('/meal-requests/{mealRequest}/approve', [MealController::class, 'approveRequest']);
+        Route::patch('/meal-requests/{mealRequest}/reject', [MealController::class, 'rejectRequest']);
         Route::post('/deposits', [FinanceController::class, 'storeDeposit']);
         Route::post('/expenses', [FinanceController::class, 'storeExpense']);
         Route::put('/bills', [FinanceController::class, 'updateMonthlyBills']);

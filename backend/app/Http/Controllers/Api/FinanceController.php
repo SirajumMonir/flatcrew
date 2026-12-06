@@ -9,16 +9,19 @@ use App\Models\Meal;
 use App\Models\MessSetting;
 use App\Models\MonthlyBill;
 use App\Models\User;
-use Illuminate\Http\Request;
 use Carbon\Carbon;
+use Illuminate\Http\Request;
 
 class FinanceController extends Controller
 {
-    // 1. Get all deposits (filterable by month_year e.g. '2026-12')
+    // 1. Get all deposits for current flat (filterable by month_year e.g. '2026-12')
     public function getDeposits(Request $request)
     {
+        $flatId = $request->user()->flat_id;
         $monthYear = $request->query('month_year', Carbon::now()->format('Y-m'));
+
         $deposits = Deposit::with('user:id,name,room_no')
+            ->where('flat_id', $flatId)
             ->where('date', 'like', $monthYear . '%')
             ->orderBy('date', 'desc')
             ->get();
@@ -31,10 +34,11 @@ class FinanceController extends Controller
         ]);
     }
 
-    // 2. Add a member deposit (Manager only)
+    // 2. Add a member deposit inside current flat (Manager only)
     public function storeDeposit(Request $request)
     {
-        if ($request->user()->role !== 'manager') {
+        $manager = $request->user();
+        if ($manager->role !== 'manager') {
             return response()->json([
                 'status' => 'error',
                 'message' => 'Unauthorized. Only mess manager can record deposits.',
@@ -48,7 +52,16 @@ class FinanceController extends Controller
             'date' => 'required|date',
         ]);
 
+        $targetUser = User::findOrFail($validated['user_id']);
+        if ((int) $targetUser->flat_id !== (int) $manager->flat_id) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Cannot record deposit for an operator outside your flat.',
+            ], 403);
+        }
+
         $deposit = Deposit::create([
+            'flat_id' => $manager->flat_id,
             'user_id' => $validated['user_id'],
             'amount' => $validated['amount'],
             'payment_method' => $validated['payment_method'] ?? 'Cash',
@@ -62,11 +75,14 @@ class FinanceController extends Controller
         ], 201);
     }
 
-    // 3. Get bazar & utility market expenses
+    // 3. Get bazar & utility market expenses for current flat
     public function getExpenses(Request $request)
     {
+        $flatId = $request->user()->flat_id;
         $monthYear = $request->query('month_year', Carbon::now()->format('Y-m'));
+
         $expenses = BazarExpense::with('user:id,name,room_no')
+            ->where('flat_id', $flatId)
             ->where('date', 'like', $monthYear . '%')
             ->orderBy('date', 'desc')
             ->get();
@@ -80,10 +96,11 @@ class FinanceController extends Controller
         ]);
     }
 
-    // 4. Add a bazar expense (Manager only, with optional receipt image upload)
+    // 4. Add a bazar expense inside current flat (Manager only)
     public function storeExpense(Request $request)
     {
-        if ($request->user()->role !== 'manager') {
+        $manager = $request->user();
+        if ($manager->role !== 'manager') {
             return response()->json([
                 'status' => 'error',
                 'message' => 'Unauthorized. Only mess manager can log expenses.',
@@ -104,7 +121,8 @@ class FinanceController extends Controller
         }
 
         $expense = BazarExpense::create([
-            'user_id' => $request->user()->id,
+            'flat_id' => $manager->flat_id,
+            'user_id' => $manager->id,
             'title' => $validated['title'],
             'amount' => $validated['amount'],
             'category' => $validated['category'],
@@ -119,12 +137,17 @@ class FinanceController extends Controller
         ], 201);
     }
 
-    // 5. Get or update monthly fixed bills (Manager only for update)
+    // 5. Get or update monthly fixed bills for current flat
     public function getMonthlyBills(Request $request)
     {
+        $flatId = $request->user()->flat_id;
         $monthYear = $request->query('month_year', Carbon::now()->format('Y-m'));
+
         $bills = MonthlyBill::firstOrCreate(
-            ['month_year' => $monthYear],
+            [
+                'flat_id' => $flatId,
+                'month_year' => $monthYear,
+            ],
             [
                 'electricity_bill' => 0,
                 'gas_bill' => 0,
@@ -142,7 +165,8 @@ class FinanceController extends Controller
 
     public function updateMonthlyBills(Request $request)
     {
-        if ($request->user()->role !== 'manager') {
+        $manager = $request->user();
+        if ($manager->role !== 'manager') {
             return response()->json([
                 'status' => 'error',
                 'message' => 'Unauthorized. Only mess manager can update fixed bills.',
@@ -159,8 +183,11 @@ class FinanceController extends Controller
         ]);
 
         $bills = MonthlyBill::updateOrCreate(
-            ['month_year' => $validated['month_year']],
-            $validated
+            [
+                'flat_id' => $manager->flat_id,
+                'month_year' => $validated['month_year'],
+            ],
+            array_merge($validated, ['flat_id' => $manager->flat_id])
         );
 
         return response()->json([
@@ -170,29 +197,33 @@ class FinanceController extends Controller
         ]);
     }
 
-    // 6. Automated Monthly Finance Summary & Meal Rate Calculation Engine
+    // 6. Automated Monthly Finance Summary & Meal Rate Engine scoped to current flat
     public function getMonthlySummary(Request $request)
     {
+        $flatId = $request->user()->flat_id;
         $monthYear = $request->query('month_year', Carbon::now()->format('Y-m'));
-        $settings = MessSetting::first();
+        $settings = MessSetting::where('flat_id', $flatId)->first();
         $breakfastWeight = $settings ? (float) $settings->breakfast_weight : 1.00;
         $hasBreakfast = $settings ? (bool) $settings->has_breakfast : true;
 
-        $activeMembers = User::where('status', 'active')->get();
+        $activeMembers = User::where('flat_id', $flatId)
+            ->where('status', 'active')
+            ->get();
         $memberCount = $activeMembers->count();
 
-        // Total Bazar Cost (Only 'bazar' category counts toward Meal Rate)
-        $totalBazarCost = (float) BazarExpense::where('date', 'like', $monthYear . '%')
+        $totalBazarCost = (float) BazarExpense::where('flat_id', $flatId)
+            ->where('date', 'like', $monthYear . '%')
             ->where('category', 'bazar')
             ->sum('amount');
 
-        // Shared Non-Bazar Expenses ('utility_market' + 'others')
-        $sharedMarketCost = (float) BazarExpense::where('date', 'like', $monthYear . '%')
+        $sharedMarketCost = (float) BazarExpense::where('flat_id', $flatId)
+            ->where('date', 'like', $monthYear . '%')
             ->where('category', '!=', 'bazar')
             ->sum('amount');
 
-        // Fixed Utility Bills
-        $bills = MonthlyBill::where('month_year', $monthYear)->first();
+        $bills = MonthlyBill::where('flat_id', $flatId)
+            ->where('month_year', $monthYear)
+            ->first();
         $totalFixedUtilities = $bills
             ? (float) ($bills->electricity_bill + $bills->gas_bill + $bills->wifi_bill + $bills->maid_bill + $bills->other_fixed)
             : 0.00;
@@ -201,13 +232,16 @@ class FinanceController extends Controller
             ? round(($totalFixedUtilities + $sharedMarketCost) / $memberCount, 2)
             : 0.00;
 
-        // Calculate Weighted Meals per member & overall
-        $allMeals = Meal::where('date', 'like', $monthYear . '%')->get();
+        $allMeals = Meal::where('flat_id', $flatId)
+            ->where('date', 'like', $monthYear . '%')
+            ->get()
+            ->groupBy('user_id');
+
         $totalMessMeals = 0.0;
         $memberMealsMap = [];
 
         foreach ($activeMembers as $member) {
-            $userMeals = $allMeals->where('user_id', $member->id);
+            $userMeals = $allMeals->get($member->id, collect());
             $weightedCount = 0.0;
 
             foreach ($userMeals as $m) {
@@ -226,24 +260,26 @@ class FinanceController extends Controller
             $totalMessMeals += $weightedCount;
         }
 
-        // Dynamic Meal Rate
         $mealRate = $totalMessMeals > 0 ? round($totalBazarCost / $totalMessMeals, 2) : 0.00;
 
-        // Build Member-wise Financial Ledger
+        $depositsByUser = Deposit::where('flat_id', $flatId)
+            ->where('date', 'like', $monthYear . '%')
+            ->selectRaw('user_id, SUM(amount) as total')
+            ->groupBy('user_id')
+            ->pluck('total', 'user_id');
+
         $totalMessDeposit = 0.0;
         $memberSummary = [];
 
         foreach ($activeMembers as $member) {
-            $deposit = (float) Deposit::where('user_id', $member->id)
-                ->where('date', 'like', $monthYear . '%')
-                ->sum('amount');
-
+            $deposit = (float) ($depositsByUser[$member->id] ?? 0.0);
             $totalMessDeposit += $deposit;
+
             $myMeals = $memberMealsMap[$member->id] ?? 0.0;
             $mealCost = round($myMeals * $mealRate, 2);
             $seatRent = (float) $member->seat_rent;
             $totalPayable = round($mealCost + $perMemberSharedUtility + $seatRent, 2);
-            $balance = round($deposit - $totalPayable, 2); // Positive = Refundable, Negative = Due
+            $balance = round($deposit - $totalPayable, 2);
 
             $memberSummary[] = [
                 'user_id' => $member->id,

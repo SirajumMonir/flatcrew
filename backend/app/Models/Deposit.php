@@ -10,6 +10,7 @@ class Deposit extends Model
     use HasFactory;
 
     protected $fillable = [
+        'flat_id',
         'user_id',
         'amount',
         'payment_method',
@@ -21,6 +22,11 @@ class Deposit extends Model
         return [
             'amount' => 'decimal:2',
         ];
+    }
+
+    public function flat()
+    {
+        return $this->belongsTo(Flat::class);
     }
 
     public function user()

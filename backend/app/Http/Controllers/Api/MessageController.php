@@ -8,15 +8,18 @@ use Illuminate\Http\Request;
 
 class MessageController extends Controller
 {
-    // 1. Get paginated chat messages / notice board posts
+    // 1. Get paginated chat messages & pinned notices strictly scoped to user's flat_id
     public function index(Request $request)
     {
-        // Paginate 30 messages per request to keep the app extremely fast
+        $flatId = $request->user()->flat_id;
+
         $messages = Message::with('user:id,name,room_no')
+            ->where('flat_id', $flatId)
             ->orderBy('created_at', 'desc')
             ->paginate(30);
 
         $pinnedMessages = Message::with('user:id,name,room_no')
+            ->where('flat_id', $flatId)
             ->where('is_pinned', true)
             ->orderBy('updated_at', 'desc')
             ->get();
@@ -28,12 +31,12 @@ class MessageController extends Controller
         ]);
     }
 
-    // 2. Send a new message (Supports Text, Emojis, Images, GIFs, Receipts, and Voice Notes)
+    // 2. Send a new message inside the user's flat
     public function store(Request $request)
     {
         $validated = $request->validate([
             'body' => 'nullable|string|max:1000',
-            'media' => 'nullable|file|mimes:jpeg,png,jpg,gif,webp,mp3,wav,ogg,webm,m4a|max:5120', // Max 5MB for images/GIFs/audio
+            'media' => 'nullable|file|mimes:jpeg,png,jpg,gif,webp,mp3,wav,ogg,webm,m4a|max:5120',
             'media_type' => 'nullable|in:text,image,gif,audio',
         ]);
 
@@ -47,7 +50,6 @@ class MessageController extends Controller
         $mediaUrl = null;
         $mediaType = $validated['media_type'] ?? 'text';
 
-        // Handle File Upload (Image / GIF / Voice Note / Receipt)
         if ($request->hasFile('media')) {
             $file = $request->file('media');
             $mediaType = $this->resolveMediaType(
@@ -56,13 +58,14 @@ class MessageController extends Controller
                 $validated['media_type'] ?? null
             );
 
-            // Store file in public disk (Can be replaced with Cloudinary/AWS S3 driver easily)
             $path = $file->store('chat_media', 'public');
             $mediaUrl = '/storage/' . $path;
         }
 
+        $user = $request->user();
         $message = Message::create([
-            'user_id' => $request->user()->id,
+            'flat_id' => $user->flat_id,
+            'user_id' => $user->id,
             'body' => $validated['body'] ?? null,
             'media_url' => $mediaUrl,
             'media_type' => $mediaType,
@@ -75,13 +78,21 @@ class MessageController extends Controller
         ], 201);
     }
 
-    // 3. Pin or unpin a notice board message (Manager only)
+    // 3. Pin or unpin a notice board message inside current flat (Manager only)
     public function togglePin(Request $request, Message $message)
     {
-        if (!$request->user() || $request->user()->role !== 'manager') {
+        $user = $request->user();
+        if (!$user || $user->role !== 'manager') {
             return response()->json([
                 'status' => 'error',
                 'message' => 'Unauthorized. Only mess manager can pin notice board messages.',
+            ], 403);
+        }
+
+        if ((int) $message->flat_id !== (int) $user->flat_id) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Forbidden. Cross-flat notice access denied.',
             ], 403);
         }
 

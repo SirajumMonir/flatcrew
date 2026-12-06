@@ -10,6 +10,7 @@ class Message extends Model
     use HasFactory;
 
     protected $fillable = [
+        'flat_id',
         'user_id',
         'body',
         'media_url',
@@ -22,6 +23,11 @@ class Message extends Model
         return [
             'is_pinned' => 'boolean',
         ];
+    }
+
+    public function flat()
+    {
+        return $this->belongsTo(Flat::class);
     }
 
     public function user()

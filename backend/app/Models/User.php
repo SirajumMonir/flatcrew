@@ -12,6 +12,7 @@ class User extends Authenticatable
     use HasApiTokens, HasFactory, Notifiable;
 
     protected $fillable = [
+        'flat_id',
         'name',
         'email',
         'password',
@@ -34,5 +35,10 @@ class User extends Authenticatable
             'password' => 'hashed',
             'seat_rent' => 'decimal:2',
         ];
+    }
+
+    public function flat()
+    {
+        return $this->belongsTo(Flat::class);
     }
 }

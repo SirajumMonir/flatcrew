@@ -20,6 +20,7 @@ class FinanceBillsAndSummaryTest extends TestCase
 
         // Seed 2 meals for member (noon + night = 2 meals)
         Meal::create([
+            'flat_id' => $member->flat_id,
             'user_id' => $member->id,
             'date' => '2026-12-06',
             'morning_meal' => false,
