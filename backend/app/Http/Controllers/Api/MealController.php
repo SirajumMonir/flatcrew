@@ -32,6 +32,67 @@ class MealController extends Controller
         ]);
     }
 
+    // Toggle specific meal (breakfast, lunch, dinner) for today/date
+    public function toggle(Request $request)
+    {
+        $validated = $request->validate([
+            'meal_type' => 'required|in:breakfast,lunch,dinner,morning_meal,noon_meal,night_meal',
+            'date' => 'nullable|date',
+        ]);
+
+        $userId = $request->user()->id;
+        $mealDate = $validated['date'] ?? Carbon::now()->toDateString();
+        
+        // Map frontend field names to database column names if necessary
+        $typeMap = [
+            'breakfast' => 'morning_meal',
+            'morning_meal' => 'morning_meal',
+            'lunch' => 'noon_meal',
+            'noon_meal' => 'noon_meal',
+            'dinner' => 'night_meal',
+            'night_meal' => 'night_meal',
+        ];
+
+        $column = $typeMap[$validated['meal_type']];
+
+        // Check cutoff time restriction for today
+        $settings = MessSetting::first();
+        $cutoffTime = $settings ? $settings->meal_cutoff_time : '21:00:00';
+        $today = Carbon::now()->toDateString();
+        $nowTime = Carbon::now()->format('H:i:s');
+
+        if ($mealDate === $today && $nowTime > $cutoffTime && $request->user()->role !== 'manager') {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Meal update deadline (' . $cutoffTime . ') has passed for today.',
+            ], 400);
+        }
+
+        // Find or create meal record for today, then flip the state (1 to 0 or 0 to 1)
+        $meal = Meal::firstOrCreate(
+            [
+                'user_id' => $userId,
+                'date' => $mealDate,
+            ],
+            [
+                'morning_meal' => 1,
+                'noon_meal' => 1,
+                'night_meal' => 1,
+                'is_locked' => false,
+            ]
+        );
+
+        // Toggle state
+        $newState = $meal->{$column} == 1 ? 0 : 1;
+        $meal->update([$column => $newState]);
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Meal status toggled successfully',
+            'meal' => $meal,
+        ]);
+    }
+
     // Toggle or Set daily meals (Morning, Noon, Night)
     public function storeOrUpdate(Request $request)
     {

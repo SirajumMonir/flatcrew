@@ -103,9 +103,38 @@
 
       <!-- VIEW 2: MEAL MANAGER -->
       <section id="view-meals" class="view-section">
-        <div class="sakuga-panel" style="padding: 24px;">
-          <h3 style="font-family: 'Orbitron', sans-serif; font-size: 16px; color: #00f0ff; margin-bottom: 8px;">MEAL MANAGER & SETTINGS</h3>
-          <p style="color: var(--text-dim); font-size: 13px;">Full monthly meal roster and cutoff settings module coming in next phase.</p>
+        <div class="ledger-grid">
+          <!-- Monthly Roster Table -->
+          <div class="sakuga-panel" style="padding: 24px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+              <h3 style="font-family: 'Orbitron', sans-serif; font-size: 15px; color: var(--accent-cyan);">MONTHLY MEAL ROSTER</h3>
+              <span style="font-family: 'Orbitron', sans-serif; font-size: 11px; color: var(--text-dim);">LIVE SYNC</span>
+            </div>
+            <div style="max-height: 400px; overflow-y: auto;">
+              <table class="hud-table">
+                <thead>
+                  <tr><th>DATE</th><th>OPERATOR</th><th style="text-align:center;">BKF</th><th style="text-align:center;">LNC</th><th style="text-align:center;">DNR</th></tr>
+                </thead>
+                <tbody id="mealRosterTableBody">
+                  <tr><td colspan="5" style="padding:14px; text-align:center; color:var(--text-dim);">Loading roster...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Mess Settings & Cutoff Control -->
+          <div class="sakuga-panel" style="padding: 24px;">
+            <h3 style="font-family: 'Orbitron', sans-serif; font-size: 15px; color: var(--accent-amber); margin-bottom: 16px;">⚙️ MESS CONFIG & CUTOFF</h3>
+            <p style="color: var(--text-dim); font-size: 13px; margin-bottom: 20px;">Configure daily meal cutoff times and operational parameters.</p>
+            
+            <form id="messSettingsForm">
+              <div style="margin-bottom: 16px;">
+                <label style="display:block; font-size:11px; font-family:'Orbitron', sans-serif; color:var(--text-dim); margin-bottom:6px;">MEAL OFF CUTOFF TIME</label>
+                <input type="time" id="cutoffTimeInput" class="sakuga-input" required>
+              </div>
+              <button type="submit" class="sakuga-btn" style="width: 100%;">UPDATE MESS SETTINGS</button>
+            </form>
+          </div>
         </div>
       </section>
 
@@ -191,18 +220,16 @@
           <!-- Built-in GIF Picker Drawer (Hidden by default) -->
           <div id="gifDrawer" style="display: none; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; background: #070b14; border: 1px solid var(--accent-cyan); padding: 12px; border-radius: 6px; margin-bottom: 12px;"></div>
 
-          <!-- Chat Input Form -->
+<!-- Chat Input Form -->
           <form id="chatForm" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-            <label id="fileLabel" style="cursor: pointer; background: rgba(0, 240, 255, 0.1); border: 1px solid var(--accent-cyan); padding: 10px 12px; border-radius: 4px; color: var(--accent-cyan); font-size: 12px; white-space: nowrap;" title="Upload Image, GIF or Audio">
-              📎 Media
-              <input type="file" id="chatMediaFile" accept="image/*,audio/*,.gif" style="display: none;">
-            </label>
+            <input type="file" id="chatMediaFile" accept="image/*,audio/*,.gif" style="display: none;">
+            <button type="button" id="attachBtn" class="sakuga-btn" style="padding: 10px 12px; font-size: 11px; background: rgba(0, 240, 255, 0.12); color: var(--accent-cyan); border-color: var(--accent-cyan);">📎 FILE</button>
             <button type="button" id="gifToggleBtn" class="sakuga-btn" style="padding: 10px 12px; font-size: 11px;">👾 GIF</button>
             <button type="button" id="voiceRecordBtn" class="sakuga-btn" style="padding: 10px 12px; font-size: 11px; background: rgba(255, 184, 0, 0.12); color: var(--accent-amber); border-color: var(--accent-amber);">🎙️ VOICE</button>
-            <input type="text" id="chatInput" class="sakuga-input" placeholder="Type message or paste GIF URL..." style="flex: 1; min-width: 180px; margin-bottom: 0;">
+            <input type="text" id="chatInput" class="sakuga-input" placeholder="Type message or paste GIF URL..." style="flex: 1; min-width: 160px; margin-bottom: 0;">
             <button type="submit" class="sakuga-btn" style="padding: 10px 20px;">TRANSMIT ➤</button>
           </form>
-        </div>
+                </div>
       </section>
     </main>
   </div>

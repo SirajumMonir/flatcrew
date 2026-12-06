@@ -1,99 +1,132 @@
-/* Meals API Integration Module */
+/* Meal Manager & Tactical Roster Module */
 const MealManager = {
-  today: new Date().toISOString().split("T")[0],
-  state: {
-    breakfast: false,
-    lunch: false,
-    dinner: false
-  },
-
   async init() {
-    await this.fetchTodayMeals();
+    await Promise.all([
+      this.fetchTodayMealStatus(),
+      this.fetchMonthlyMealRoster(),
+      this.fetchMessSettings()
+    ]);
     this.bindEvents();
   },
 
-  async fetchTodayMeals() {
+  // Helper to safely extract array from any API response structure
+  extractArray(res) {
+    if (Array.isArray(res)) return res;
+    if (res && Array.isArray(res.meals)) return res.meals;
+    if (res && res.data && Array.isArray(res.data)) return res.data;
+    if (res && res.data && Array.isArray(res.data.meals)) return res.data.meals;
+    if (res && res.data && res.data.data && Array.isArray(res.data.data)) return res.data.data;
+    return [];
+  },
+
+  async fetchTodayMealStatus() {
     try {
-      const res = await API_CONFIG.request(`/meals?date=${this.today}`, "GET");
+      const res = await API_CONFIG.request("/meals", "GET");
+      const list = this.extractArray(res);
+      
+      const todayStr = new Date().toISOString().split("T")[0];
       const currentUser = JSON.parse(localStorage.getItem("flatcrew_user") || "{}");
 
-      const mealsList = res.meals || res.data || [];
-      const myMeal = Array.isArray(mealsList)
-        ? mealsList.find(m => m.user_id === currentUser.id && m.date === this.today)
-        : null;
+      const todayMeal = list.find(m => 
+        (m.date === todayStr || m.created_at?.startsWith(todayStr)) && 
+        (m.user_id === currentUser.id)
+      ) || { breakfast: 1, lunch: 1, dinner: 1 };
 
-      if (myMeal) {
-        // Mapping backend columns (morning_meal, noon_meal, night_meal) to frontend states
-        this.state.breakfast = Boolean(myMeal.morning_meal ?? myMeal.breakfast);
-        this.state.lunch = Boolean(myMeal.noon_meal ?? myMeal.lunch);
-        this.state.dinner = Boolean(myMeal.night_meal ?? myMeal.dinner);
-      }
-
-      this.renderUI();
+      this.updateMealButton("btn-breakfast", "BREAKFAST", todayMeal.breakfast);
+      this.updateMealButton("btn-lunch", "LUNCH", todayMeal.lunch);
+      this.updateMealButton("btn-dinner", "DINNER", todayMeal.dinner);
     } catch (err) {
-      console.error("Failed to fetch today's meals:", err);
+      console.error("Failed to fetch today's meal status:", err);
     }
   },
 
-  async toggleMeal(mealType, btnElement) {
-    const previousState = this.state[mealType];
-    this.state[mealType] = !previousState;
-    this.renderUI();
+  updateMealButton(btnId, label, state) {
+    const btn = document.getElementById(btnId);
+    if (!btn) return;
+
+    const isActive = Number(state) === 1;
+    btn.textContent = `${label}: ${isActive ? "ON 🟢" : "OFF 🔴"}`;
+    btn.style.background = isActive ? "rgba(0, 240, 255, 0.15)" : "rgba(255, 0, 85, 0.15)";
+    btn.style.borderColor = isActive ? "var(--accent-cyan)" : "var(--accent-crimson)";
+    btn.style.color = isActive ? "var(--accent-cyan)" : "var(--accent-crimson)";
+  },
+
+  async toggleMeal(mealType) {
+    try {
+      await API_CONFIG.request("/meals/toggle", "POST", { meal_type: mealType });
+      await this.fetchTodayMealStatus();
+      await this.fetchMonthlyMealRoster();
+    } catch (err) {
+      console.error("Failed to toggle meal:", err);
+      alert(err.message || "Failed to update meal status.");
+    }
+  },
+
+  async fetchMonthlyMealRoster() {
+    const tbody = document.getElementById("mealRosterTableBody");
+    if (!tbody) return;
 
     try {
-      // Backend expects morning_meal, noon_meal, night_meal
-      const payload = {
-        date: this.today,
-        morning_meal: this.state.breakfast ? 1 : 0,
-        noon_meal: this.state.lunch ? 1 : 0,
-        night_meal: this.state.dinner ? 1 : 0
-      };
+      const res = await API_CONFIG.request("/meals", "GET");
+      const list = this.extractArray(res);
 
-      const res = await API_CONFIG.request("/meals", "POST", payload);
-      
-      if (res.meal) {
-        this.state.breakfast = Boolean(res.meal.morning_meal ?? res.meal.breakfast);
-        this.state.lunch = Boolean(res.meal.noon_meal ?? res.meal.lunch);
-        this.state.dinner = Boolean(res.meal.night_meal ?? res.meal.dinner);
-        this.renderUI();
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" style="padding:14px; color:var(--text-dim); text-align:center;">No meal roster records found for this month.</td></tr>`;
+        return;
       }
+
+      tbody.innerHTML = list.map(item => `
+        <tr style="border-bottom: 1px solid rgba(0, 240, 255, 0.1);">
+          <td style="padding: 10px 8px; color: var(--accent-cyan); font-family: 'Orbitron', sans-serif;">${item.date || item.created_at?.split("T")[0] || "-"}</td>
+          <td style="padding: 10px 8px;">${item.user?.name || `Operator #${item.user_id}`}</td>
+          <td style="padding: 10px 8px; text-align:center;">${Number(item.breakfast) === 1 ? '🟢' : '🔴'}</td>
+          <td style="padding: 10px 8px; text-align:center;">${Number(item.lunch) === 1 ? '🟢' : '🔴'}</td>
+          <td style="padding: 10px 8px; text-align:center;">${Number(item.dinner) === 1 ? '🟢' : '🔴'}</td>
+        </tr>
+      `).join("");
     } catch (err) {
-      this.state[mealType] = previousState;
-      this.renderUI();
-      console.error("Validation Error Details:", err.data);
-      alert(err.data?.message || "Failed to update meal status. Check cutoff time restrictions.");
+      console.error("Failed to fetch monthly meal roster:", err);
+      tbody.innerHTML = `<tr><td colspan="5" style="padding:14px; color:var(--accent-crimson); text-align:center;">Failed to load roster telemetry.</td></tr>`;
     }
   },
 
-  renderUI() {
-    const meals = ["breakfast", "lunch", "dinner"];
-    meals.forEach(type => {
-      const btn = document.getElementById(`btn-${type}`);
-      if (!btn) return;
-
-      const isActive = this.state[type];
-      btn.textContent = `${type.toUpperCase()}: ${isActive ? "ON ⚡" : "OFF"}`;
+  async fetchMessSettings() {
+    try {
+      const res = await API_CONFIG.request("/settings", "GET");
+      const settings = res.settings || res.data || res;
       
-      if (isActive) {
-        btn.style.background = "#00f0ff";
-        btn.style.color = "#030407";
-        btn.style.boxShadow = "0 0 20px rgba(0, 240, 255, 0.5)";
-      } else {
-        btn.style.background = "rgba(255, 0, 85, 0.15)";
-        btn.style.color = "#ff0055";
-        btn.style.border = "1px solid #ff0055";
-        btn.style.boxShadow = "none";
+      const cutoffInput = document.getElementById("cutoffTimeInput");
+      if (cutoffInput && settings.meal_cutoff_time) {
+        cutoffInput.value = settings.meal_cutoff_time;
       }
-    });
+    } catch (err) {
+      console.error("Failed to fetch mess settings:", err);
+    }
   },
 
   bindEvents() {
     ["breakfast", "lunch", "dinner"].forEach(type => {
       const btn = document.getElementById(`btn-${type}`);
       if (btn) {
-        btn.addEventListener("click", () => this.toggleMeal(type, btn));
+        btn.addEventListener("click", () => this.toggleMeal(type));
       }
     });
+
+    const settingsForm = document.getElementById("messSettingsForm");
+    if (settingsForm) {
+      settingsForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const cutoffTime = document.getElementById("cutoffTimeInput").value;
+
+        try {
+          await API_CONFIG.request("/settings", "PUT", { meal_cutoff_time: cutoffTime });
+          alert("Mess settings & cutoff time updated successfully!");
+        } catch (err) {
+          console.error("Settings Update Error:", err);
+          alert(err.message || "Failed to update settings. Manager clearance required.");
+        }
+      });
+    }
   }
 };
 
