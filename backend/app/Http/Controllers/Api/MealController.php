@@ -72,7 +72,7 @@ class MealController extends Controller
                 ->where('date', $mealDate)
                 ->first();
 
-            $currentState = $existingMeal ? (bool) $existingMeal->{$column} : true;
+            $currentState = $existingMeal ? (bool) $existingMeal->{$column} : false;
             $requestedState = !$currentState;
 
             $mealRequest = MealRequest::updateOrCreate(
@@ -116,9 +116,9 @@ class MealController extends Controller
                 ],
                 [
                     'flat_id' => $flatId,
-                    'morning_meal' => 1,
-                    'noon_meal' => 1,
-                    'night_meal' => 1,
+                    'morning_meal' => 0,
+                    'noon_meal' => 0,
+                    'night_meal' => 0,
                     'is_locked' => false,
                 ]
             );
@@ -272,9 +272,9 @@ class MealController extends Controller
                 ],
                 [
                     'flat_id' => $mealRequest->flat_id,
-                    'morning_meal' => 1,
-                    'noon_meal' => 1,
-                    'night_meal' => 1,
+                    'morning_meal' => 0,
+                    'noon_meal' => 0,
+                    'night_meal' => 0,
                     'is_locked' => false,
                 ]
             );

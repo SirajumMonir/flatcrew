@@ -192,19 +192,22 @@ class MultiTenantIsolationAndMealApprovalTest extends TestCase
             'night_meal' => true,
         ])->assertForbidden();
 
-        // Member clicks toggle -> creates pending requests (202)
+        // Member clicks toggle from default OFF state -> creates pending ON requests (202)
         $reqOff = $this->postJson('/api/meals/toggle', [
             'meal_type' => 'breakfast',
             'date' => '2026-12-06',
         ]);
-        $reqOff->assertStatus(202)->assertJsonPath('meal_request.status', 'pending');
+        $reqOff->assertStatus(202)
+            ->assertJsonPath('meal_request.status', 'pending')
+            ->assertJsonPath('meal_request.requested_state', true);
         $reqId1 = $reqOff->json('meal_request.id');
 
         $reqLunch = $this->postJson('/api/meals/toggle', [
             'meal_type' => 'lunch',
             'date' => '2026-12-06',
         ]);
-        $reqLunch->assertStatus(202);
+        $reqLunch->assertStatus(202)
+            ->assertJsonPath('meal_request.requested_state', true);
         $reqId2 = $reqLunch->json('meal_request.id');
 
         // Member cannot self-approve
@@ -219,8 +222,9 @@ class MultiTenantIsolationAndMealApprovalTest extends TestCase
         $this->patchJson("/api/meal-requests/{$reqId1}/approve")
             ->assertOk()
             ->assertJsonPath('meal_request.status', 'approved')
-            ->assertJsonPath('meal.morning_meal', false)
-            ->assertJsonPath('meal.noon_meal', true);
+            ->assertJsonPath('meal.morning_meal', true)
+            ->assertJsonPath('meal.noon_meal', false)
+            ->assertJsonPath('meal.night_meal', false);
 
         $this->patchJson("/api/meal-requests/{$reqId2}/reject")
             ->assertOk()
@@ -229,13 +233,14 @@ class MultiTenantIsolationAndMealApprovalTest extends TestCase
         // Re-reviewing same request fails with 422
         $this->patchJson("/api/meal-requests/{$reqId1}/approve")->assertStatus(422);
 
-        // Verify persisted meal row reflects only approved change
+        // Verify persisted meal row reflects only approved change (unapproved slots remain OFF/0)
         $this->assertDatabaseHas('meals', [
             'flat_id' => $flat->id,
             'user_id' => $member->id,
             'date' => '2026-12-06',
-            'morning_meal' => 0,
-            'noon_meal' => 1,
+            'morning_meal' => 1,
+            'noon_meal' => 0,
+            'night_meal' => 0,
         ]);
     }
 }

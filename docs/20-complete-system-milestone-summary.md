@@ -110,4 +110,5 @@ This milestone resolved all remaining high-priority functional, security, and UI
 - [27-flexible-billing-cycle-optional-utilities-and-advanced-chat.md](27-flexible-billing-cycle-optional-utilities-and-advanced-chat.md) — Flexible Finance billing cycle, optional utility inputs & advanced Community Chat (edit/delete, pin, seen-by, reactions)
 - [28-chat-sync-optimization-and-billing-cycle-cleanup.md](28-chat-sync-optimization-and-billing-cycle-cleanup.md) — Community Chat N+1 query batching & sync recovery, local migrations sync, and redundant month picker removal
 - [29-lobby-kick-and-flat-join-approval-workflow.md](29-lobby-kick-and-flat-join-approval-workflow.md) — Flat Join Request approval queue, Manager lobby member removal (kick), token revocation & strict membership middleware
+- [30-default-meal-status-off-fix.md](30-default-meal-status-off-fix.md) — Default meal status normalized strictly to `OFF` (`false` / `0`) across schema, controller, Today's Status, and Matrix Roster
 

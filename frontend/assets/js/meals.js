@@ -63,10 +63,10 @@ const MealManager = {
   },
 
   getMealFlag(record, apiKey, legacyKey) {
-    if (!record) return 1;
+    if (!record) return 0;
     if (record[apiKey] !== undefined && record[apiKey] !== null) return record[apiKey];
     if (record[legacyKey] !== undefined && record[legacyKey] !== null) return record[legacyKey];
-    return 1;
+    return 0;
   },
 
   escapeHtml(text) {
@@ -84,7 +84,7 @@ const MealManager = {
       const todayMeal = list.find(m =>
         this.normalizeDate(m.date) === todayStr &&
         Number(m.user_id) === Number(currentUser.id)
-      ) || { morning_meal: 1, noon_meal: 1, night_meal: 1 };
+      ) || { morning_meal: 0, noon_meal: 0, night_meal: 0 };
 
       this.updateMealButton("btn-breakfast", "BREAKFAST", this.getMealFlag(todayMeal, "morning_meal", "breakfast"), this.pendingTodayBySlot.morning_meal);
       this.updateMealButton("btn-lunch", "LUNCH", this.getMealFlag(todayMeal, "noon_meal", "lunch"), this.pendingTodayBySlot.noon_meal);
@@ -188,9 +188,9 @@ const MealManager = {
         Number(m.user_id) === Number(select.value)
       );
 
-      bfk.checked = rec ? Boolean(Number(this.getMealFlag(rec, "morning_meal", "breakfast"))) : true;
-      lnc.checked = rec ? Boolean(Number(this.getMealFlag(rec, "noon_meal", "lunch"))) : true;
-      dnr.checked = rec ? Boolean(Number(this.getMealFlag(rec, "night_meal", "dinner"))) : true;
+      bfk.checked = rec ? Boolean(Number(this.getMealFlag(rec, "morning_meal", "breakfast"))) : false;
+      lnc.checked = rec ? Boolean(Number(this.getMealFlag(rec, "noon_meal", "lunch"))) : false;
+      dnr.checked = rec ? Boolean(Number(this.getMealFlag(rec, "night_meal", "dinner"))) : false;
     } catch (err) {
       console.error("Failed to hydrate back-dated meal state:", err);
     }
@@ -370,7 +370,7 @@ const MealManager = {
 
       const renderCell = (record, apiKey, legacyKey, extraClass = "") => {
         if (!record) {
-          return `<td class="${extraClass}"><span class="meal-pill meal-pill--none">—</span></td>`;
+          return `<td class="${extraClass}"><span class="meal-pill meal-pill--off">OFF</span></td>`;
         }
         const isOn = Number(this.getMealFlag(record, apiKey, legacyKey)) === 1;
         return `<td class="${extraClass}"><span class="meal-pill ${isOn ? "meal-pill--on" : "meal-pill--off"}">${isOn ? "ON" : "OFF"}</span></td>`;

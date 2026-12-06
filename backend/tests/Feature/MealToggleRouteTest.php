@@ -44,15 +44,15 @@ class MealToggleRouteTest extends TestCase
             ->assertJsonPath('status', 'success')
             ->assertJsonPath('mode', 'applied')
             ->assertJsonPath('meal.date', '2026-12-07')
-            ->assertJsonPath('meal.morning_meal', false)
-            ->assertJsonPath('meal.noon_meal', true)
-            ->assertJsonPath('meal.night_meal', true);
+            ->assertJsonPath('meal.morning_meal', true)
+            ->assertJsonPath('meal.noon_meal', false)
+            ->assertJsonPath('meal.night_meal', false);
 
         $this->postJson('/api/meals/toggle', ['meal_type' => 'breakfast', 'date' => '2026-12-07'])
             ->assertOk()
-            ->assertJsonPath('meal.morning_meal', true);
+            ->assertJsonPath('meal.morning_meal', false);
 
-        // Member toggle submits pending approval request (202) with exact local YYYY-MM-DD date (no cutoff block)
+        // Member toggle on unrecorded OFF slot submits pending approval request (202) to turn ON
         Sanctum::actingAs($member);
 
         $this->postJson('/api/meals/toggle', ['meal_type' => 'dinner', 'date' => '2026-12-07'])
@@ -61,7 +61,7 @@ class MealToggleRouteTest extends TestCase
             ->assertJsonPath('mode', 'requested')
             ->assertJsonPath('meal_request.date', '2026-12-07')
             ->assertJsonPath('meal_request.meal_slot', 'night_meal')
-            ->assertJsonPath('meal_request.requested_state', false)
+            ->assertJsonPath('meal_request.requested_state', true)
             ->assertJsonPath('meal_request.status', 'pending');
     }
 

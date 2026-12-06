@@ -9,6 +9,13 @@ class Meal extends Model
 {
     use HasFactory;
 
+    protected $attributes = [
+        'morning_meal' => false,
+        'noon_meal' => false,
+        'night_meal' => false,
+        'is_locked' => false,
+    ];
+
     protected $fillable = [
         'flat_id',
         'user_id',
