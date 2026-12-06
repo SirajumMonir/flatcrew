@@ -131,39 +131,66 @@
             <button id="btn-dinner" class="sakuga-btn">DINNER: LOADING...</button>
           </div>
         </div>
+
+        <!-- Overview Public Module 1: Monthly Meal Roster Matrix -->
+        <div class="sakuga-panel" style="padding: 24px; margin-top: 24px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px;">
+            <h3 style="font-family: 'Orbitron', sans-serif; font-size: 15px; color: var(--sk-pri);">🍽️ MONTHLY MEAL ROSTER MATRIX</h3>
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <input type="month" data-roster-month-input aria-label="Roster Month" class="sakuga-input" style="width: auto; padding: 6px 10px; font-size: 12px;">
+              <span style="font-family: 'Orbitron', sans-serif; font-size: 10px; font-weight: 800; color: var(--sk-ok);">LIVE SYNC</span>
+            </div>
+          </div>
+          <div class="hud-scroll-box hud-scroll-box--matrix" data-meal-roster>
+            <div style="padding: 18px; text-align: center; color: var(--sk-ink-dim);">Loading meal matrix...</div>
+          </div>
+        </div>
+
+        <!-- Overview Public Module 2: Member Financial Settlement -->
+        <div class="sakuga-panel" style="padding: 24px; margin-top: 24px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px;">
+            <h3 style="font-family: 'Orbitron', sans-serif; font-size: 15px; color: var(--sk-ink);">📊 MEMBER FINANCIAL SETTLEMENT</h3>
+            <span style="font-family: 'Orbitron', sans-serif; font-size: 10px; color: var(--sk-ink-dim);">MEAL FUND vs. FIXED UTILITY OVERHEAD</span>
+          </div>
+          <div class="hud-scroll-box">
+            <table class="hud-table">
+              <thead>
+                <tr>
+                  <th>OPERATOR</th>
+                  <th style="text-align:right;">MEALS</th>
+                  <th style="text-align:right;">MEAL COST</th>
+                  <th style="text-align:right;">DEPOSITED</th>
+                  <th style="text-align:right;">MEAL BALANCE</th>
+                  <th style="text-align:right;">UTILITY SHARE</th>
+                  <th style="text-align:right;">SEAT RENT</th>
+                  <th style="text-align:right;">UTILITY+RENT DUE</th>
+                  <th style="text-align:center;">MEAL STATUS</th>
+                </tr>
+              </thead>
+              <tbody data-settlement-body>
+                <tr><td colspan="9" style="padding:14px; text-align:center; color:var(--sk-ink-dim);">Calculating ledger...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
       </section>
 
       <!-- VIEW 2: MEAL MANAGER -->
       <section id="view-meals" class="view-section">
-        <div class="ledger-grid">
-          <!-- Monthly Roster Table -->
-          <div class="sakuga-panel" style="padding: 24px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-              <h3 style="font-family: 'Orbitron', sans-serif; font-size: 15px; color: var(--accent-cyan);">MONTHLY MEAL
-                ROSTER</h3>
-              <span style="font-family: 'Orbitron', sans-serif; font-size: 11px; color: var(--text-dim);">LIVE
-                SYNC</span>
-            </div>
-            <div style="max-height: 400px; overflow-y: auto;">
-              <table class="hud-table">
-                <thead>
-                  <tr>
-                    <th>DATE</th>
-                    <th>OPERATOR</th>
-                    <th style="text-align:center;">BKF</th>
-                    <th style="text-align:center;">LNC</th>
-                    <th style="text-align:center;">DNR</th>
-                  </tr>
-                </thead>
-                <tbody id="mealRosterTableBody">
-                  <tr>
-                    <td colspan="5" style="padding:14px; text-align:center; color:var(--text-dim);">Loading roster...
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
+        <div class="sakuga-panel" style="padding: 24px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px;">
+            <h3 style="font-family: 'Orbitron', sans-serif; font-size: 15px; color: var(--sk-pri);">MONTHLY MEAL ROSTER MATRIX</h3>
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <input type="month" data-roster-month-input aria-label="Meal Manager Roster Month" class="sakuga-input" style="width: auto; padding: 6px 10px; font-size: 12px;">
+              <span style="font-family: 'Orbitron', sans-serif; font-size: 11px; color: var(--sk-ok); font-weight: 800;">LIVE SYNC</span>
             </div>
           </div>
+          <div class="hud-scroll-box hud-scroll-box--matrix" data-meal-roster>
+            <div style="padding: 18px; text-align: center; color: var(--sk-ink-dim);">Loading meal matrix...</div>
+          </div>
+        </div>
+
+        <div class="ledger-grid">
 
           <!-- Mess Settings & Cutoff Control -->
           <div class="sakuga-panel" style="padding: 24px;">
@@ -227,7 +254,7 @@
               <h3 style="font-family: 'Orbitron', sans-serif; font-size: 15px; color: var(--sk-acc);">⏳ PENDING MEAL REQUESTS</h3>
               <span style="font-family: 'Orbitron', sans-serif; font-size: 11px; color: var(--sk-ink-dim);">APPROVAL QUEUE</span>
             </div>
-            <div style="overflow-x: auto;">
+            <div class="hud-scroll-box hud-scroll-box--compact">
               <table class="hud-table">
                 <thead>
                   <tr>
@@ -251,7 +278,7 @@
               <h3 style="font-family: 'Orbitron', sans-serif; font-size: 15px; color: var(--sk-pri);">⏳ MY MEAL CHANGE REQUESTS</h3>
               <span style="font-family: 'Orbitron', sans-serif; font-size: 11px; color: var(--sk-ink-dim);">MANAGER REVIEW</span>
             </div>
-            <div style="overflow-x: auto;">
+            <div class="hud-scroll-box hud-scroll-box--compact">
               <table class="hud-table">
                 <thead>
                   <tr>
@@ -323,8 +350,8 @@
               VIEW-ONLY LEDGER: Only the active Manager can record deposits.
             </div>
 
-            <h4 style="font-family: 'Orbitron', sans-serif; font-size: 12px; color: var(--sk-ink); margin-top: 24px;">RECENT DEPOSITS</h4>
-            <div style="overflow-x: auto;">
+            <h4 style="font-family: 'Orbitron', sans-serif; font-size: 12px; color: var(--sk-ink); margin-top: 24px; margin-bottom: 8px;">RECENT DEPOSITS</h4>
+            <div class="hud-scroll-box hud-scroll-box--compact">
               <table class="hud-table">
                 <thead>
                   <tr>
@@ -373,8 +400,8 @@
               VIEW-ONLY LEDGER: Only the active Manager can log expenses.
             </div>
 
-            <h4 style="font-family: 'Orbitron', sans-serif; font-size: 12px; color: var(--sk-ink); margin-top: 24px;">RECENT EXPENSES</h4>
-            <div style="overflow-x: auto;">
+            <h4 style="font-family: 'Orbitron', sans-serif; font-size: 12px; color: var(--sk-ink); margin-top: 24px; margin-bottom: 8px;">RECENT EXPENSES</h4>
+            <div class="hud-scroll-box hud-scroll-box--compact">
               <table class="hud-table">
                 <thead>
                   <tr>
@@ -463,7 +490,7 @@
             <h3 style="font-family: 'Orbitron', sans-serif; font-size: 15px; color: var(--sk-ink);">📊 MEMBER FINANCIAL SETTLEMENT</h3>
             <span style="font-family: 'Orbitron', sans-serif; font-size: 11px; color: var(--sk-ink-dim);">AUTO-CALCULATED</span>
           </div>
-          <div style="overflow-x: auto;">
+          <div class="hud-scroll-box">
             <table class="hud-table">
               <thead>
                 <tr>
@@ -478,7 +505,7 @@
                   <th style="text-align:center;">MEAL STATUS</th>
                 </tr>
               </thead>
-              <tbody id="settlementTableBody">
+              <tbody data-settlement-body>
                 <tr><td colspan="9" style="padding:14px; text-align:center; color:var(--sk-ink-dim);">Calculating ledger...</td></tr>
               </tbody>
             </table>

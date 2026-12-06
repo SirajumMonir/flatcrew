@@ -35,3 +35,4 @@ Previously, `FinanceController@getMonthlySummary` deducted `total_fixed_utilitie
 - **Verification:**
   - `php artisan test` (`FinanceBillsAndSummaryTest` + full suite): **17 passed (169 assertions)**, verifying `remaining_meal_cash`, `meal_rate`, and `meal_balance` remain invariant when utility bills increase.
   - `ALL_JS_SYNTAX_OK` and `ZERO_NATIVE_DIALOGS`.
+

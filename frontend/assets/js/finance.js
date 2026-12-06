@@ -144,15 +144,18 @@ const FinanceManager = {
   },
 
   renderSettlementTable(members) {
-    const tbody = document.getElementById("settlementTableBody");
-    if (!tbody) return;
+    const targets = Array.from(document.querySelectorAll("tbody[data-settlement-body]"));
+    const legacy = document.getElementById("settlementTableBody");
+    if (legacy && !targets.includes(legacy)) targets.push(legacy);
+    if (targets.length === 0) return;
 
     if (!Array.isArray(members) || members.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="9" style="padding:14px; text-align:center; color:var(--sk-ink-dim);">No active members found for this billing cycle.</td></tr>`;
+      const emptyHtml = `<tr><td colspan="9" style="padding:14px; text-align:center; color:var(--sk-ink-dim);">No active members found for this billing cycle.</td></tr>`;
+      targets.forEach(tbody => { tbody.innerHTML = emptyHtml; });
       return;
     }
 
-    tbody.innerHTML = members.map(m => {
+    const rowsHtml = members.map(m => {
       const mealBal = Number(m.meal_balance ?? m.balance ?? 0);
       const isDue = mealBal < 0 || m.meal_status === "Due";
       const badgeBg = isDue ? "#ffe4ec" : "#d1fae5";
@@ -178,6 +181,8 @@ const FinanceManager = {
         </tr>
       `;
     }).join("");
+
+    targets.forEach(tbody => { tbody.innerHTML = rowsHtml; });
   },
 
   async fetchDeposits() {

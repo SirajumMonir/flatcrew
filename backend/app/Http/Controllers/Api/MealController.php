@@ -30,6 +30,10 @@ class MealController extends Controller
         $query = Meal::with('user:id,name,room_no')
             ->where('flat_id', $flatId);
 
+        if ($request->filled('month_year')) {
+            $query->where('date', 'like', $request->month_year . '%');
+        }
+
         if ($request->filled('date')) {
             $query->where('date', $request->date);
         }
@@ -38,7 +42,8 @@ class MealController extends Controller
             $query->where('user_id', $request->user_id);
         }
 
-        $meals = $query->orderBy('date', 'desc')->paginate(30);
+        $perPage = max(1, min((int) $request->query('per_page', 30), 500));
+        $meals = $query->orderBy('date', 'desc')->paginate($perPage);
 
         return response()->json([
             'status' => 'success',

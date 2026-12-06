@@ -94,5 +94,14 @@ class MealToggleRouteTest extends TestCase
         $this->postJson('/api/meals/toggle', ['meal_type' => 'lunch'])
             ->assertOk()
             ->assertJsonPath('meal.noon_meal', false);
+
+        // Month filter + per_page query for matrix roster
+        $this->getJson('/api/meals?month_year=2026-12&per_page=500')
+            ->assertOk()
+            ->assertJsonCount(1, 'meals.data');
+
+        $this->getJson('/api/meals?month_year=2026-11&per_page=500')
+            ->assertOk()
+            ->assertJsonCount(0, 'meals.data');
     }
 }

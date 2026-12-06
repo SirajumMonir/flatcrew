@@ -104,6 +104,172 @@
   color: var(--sk-warn);
 }
 
+/* Fixed-Height Containers & Internal Scrollboxes (Zero Layout Shift) */
+.hud-panel-fixed {
+  display: flex;
+  flex-direction: column;
+  height: 440px;
+}
+
+.hud-panel-fixed--tall {
+  display: flex;
+  flex-direction: column;
+  height: 580px;
+}
+
+.hud-scroll-box {
+  flex: 1;
+  min-height: 0;
+  height: 260px;
+  max-height: 260px;
+  overflow-y: auto;
+  overflow-x: auto;
+  border: 1.5px solid var(--sk-line-subtle);
+  background: var(--sk-card);
+  scrollbar-width: thin;
+  scrollbar-color: var(--sk-ink) var(--sk-surface-alt);
+}
+
+.hud-scroll-box--matrix {
+  height: 320px;
+  max-height: 320px;
+}
+
+.hud-scroll-box--compact {
+  height: 220px;
+  max-height: 220px;
+}
+
+.hud-scroll-box::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.hud-scroll-box::-webkit-scrollbar-track {
+  background: var(--sk-surface-alt);
+}
+
+.hud-scroll-box::-webkit-scrollbar-thumb {
+  background: var(--sk-ink);
+  border: 1px solid var(--sk-surface-alt);
+}
+
+/* Sticky Table Headers Inside Scrollboxes */
+.hud-scroll-box .hud-table {
+  margin-top: 0;
+}
+
+.hud-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: var(--sk-surface-alt);
+}
+
+/* Two-Tier Meal Roster Matrix */
+.hud-matrix-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 12px;
+  text-align: center;
+}
+
+.hud-matrix-table th,
+.hud-matrix-table td {
+  border-bottom: 1px solid var(--sk-line-subtle);
+  border-right: 1px solid var(--sk-line-subtle);
+  padding: 7px 6px;
+  white-space: nowrap;
+}
+
+.hud-matrix-table thead tr.matrix-tier-1 th {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  height: 34px;
+  background: var(--sk-surface-alt);
+  color: var(--sk-ink);
+  font-family: var(--font-heading);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  border-bottom: 1.5px solid var(--sk-ink);
+  border-right: 2px solid var(--sk-ink);
+}
+
+.hud-matrix-table thead tr.matrix-tier-2 th {
+  position: sticky;
+  top: 34px;
+  z-index: 4;
+  height: 28px;
+  background: #f8f7f3;
+  color: var(--sk-ink-dim);
+  font-family: var(--font-heading);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  border-bottom: 2px solid var(--sk-ink);
+}
+
+.hud-matrix-table thead tr.matrix-tier-2 th.matrix-op-end,
+.hud-matrix-table tbody td.matrix-op-end {
+  border-right: 2px solid var(--sk-ink);
+}
+
+.hud-matrix-table .matrix-sticky-col {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: var(--sk-card);
+  border-right: 2px solid var(--sk-ink);
+  text-align: left;
+  font-family: var(--font-heading);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--sk-pri);
+  padding: 7px 10px;
+}
+
+.hud-matrix-table thead th.matrix-corner {
+  position: sticky;
+  top: 0;
+  left: 0;
+  z-index: 6;
+  background: var(--sk-surface-alt);
+  color: var(--sk-ink);
+  border-bottom: 2px solid var(--sk-ink);
+  border-right: 2px solid var(--sk-ink);
+  vertical-align: middle;
+}
+
+.meal-pill {
+  display: inline-block;
+  min-width: 28px;
+  padding: 2px 5px;
+  font-family: var(--font-heading);
+  font-size: 9px;
+  font-weight: 800;
+  border: 1.5px solid var(--sk-ink);
+  line-height: 1.2;
+}
+
+.meal-pill--on {
+  background: #dbeafe;
+  color: var(--sk-pri);
+}
+
+.meal-pill--off {
+  background: #ffe4ec;
+  color: var(--sk-acc);
+}
+
+.meal-pill--none {
+  background: var(--sk-surface-alt);
+  color: var(--sk-ink-dim);
+  border-color: var(--sk-line-subtle);
+}
+
 @media (max-width: 900px) {
   .dashboard-container {
     grid-template-columns: 1fr;

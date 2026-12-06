@@ -2,8 +2,26 @@
 const MealManager = {
   eventsBound: false,
   pendingTodayBySlot: {},
+  selectedMonth: "",
+
+  getCurrentMonth() {
+    if (this.selectedMonth) return this.selectedMonth;
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, "0");
+    this.selectedMonth = `${year}-${month}`;
+    return this.selectedMonth;
+  },
+
+  syncMonthInputs(month) {
+    this.selectedMonth = month;
+    document.querySelectorAll("[data-roster-month-input]").forEach(input => {
+      if (input.value !== month) input.value = month;
+    });
+  },
 
   async init() {
+    this.syncMonthInputs(this.getCurrentMonth());
     this.bindEvents();
     await Promise.all([
       this.fetchMealRequests(),
@@ -216,30 +234,120 @@ const MealManager = {
   },
 
   async fetchMonthlyMealRoster() {
-    const tbody = document.getElementById("mealRosterTableBody");
-    if (!tbody) return;
+    const containers = Array.from(document.querySelectorAll("[data-meal-roster]"));
+    if (containers.length === 0) return;
+
+    const month = this.getCurrentMonth();
 
     try {
-      const res = await API_CONFIG.request("/meals", "GET");
-      const list = this.extractArray(res);
+      const [mealsRes, membersRes] = await Promise.all([
+        API_CONFIG.request(`/meals?month_year=${encodeURIComponent(month)}&per_page=500`, "GET"),
+        API_CONFIG.request("/members", "GET")
+      ]);
 
-      if (list.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" style="padding:14px; color:var(--text-dim); text-align:center;">No meal roster records found for this month.</td></tr>`;
+      const list = this.extractArray(mealsRes);
+      const members = Array.isArray(membersRes?.members) ? membersRes.members : [];
+
+      // Build ordered operator columns from active flat members + any historical users in meals
+      const operatorMap = new Map();
+      members.forEach(m => {
+        operatorMap.set(Number(m.id), {
+          id: Number(m.id),
+          name: m.name || `Operator #${m.id}`
+        });
+      });
+      list.forEach(item => {
+        const uid = Number(item.user_id);
+        if (uid && !operatorMap.has(uid)) {
+          operatorMap.set(uid, {
+            id: uid,
+            name: item.user?.name || `Operator #${uid}`
+          });
+        }
+      });
+
+      const operators = Array.from(operatorMap.values());
+      if (operators.length === 0) {
+        const emptyMsg = `<div style="padding:18px; text-align:center; color:var(--sk-ink-dim);">No active operators found in this flat.</div>`;
+        containers.forEach(c => { c.innerHTML = emptyMsg; });
         return;
       }
 
-      tbody.innerHTML = list.map(item => `
-        <tr style="border-bottom: 1px solid var(--sk-line-subtle);">
-          <td style="padding: 10px 8px; color: var(--sk-pri); font-weight: 700; font-family: 'Orbitron', sans-serif;">${this.escapeHtml(item.date?.split("T")[0] || item.created_at?.split("T")[0] || "-")}</td>
-          <td style="padding: 10px 8px;">${this.escapeHtml(item.user?.name || `Operator #${item.user_id}`)}</td>
-          <td style="padding: 10px 8px; text-align:center;">${Number(this.getMealFlag(item, "morning_meal", "breakfast")) === 1 ? '🟢' : '🔴'}</td>
-          <td style="padding: 10px 8px; text-align:center;">${Number(this.getMealFlag(item, "noon_meal", "lunch")) === 1 ? '🟢' : '🔴'}</td>
-          <td style="padding: 10px 8px; text-align:center;">${Number(this.getMealFlag(item, "night_meal", "dinner")) === 1 ? '🟢' : '🔴'}</td>
-        </tr>
+      // Pivot records into Map<dateStr, Map<userId, mealRecord>>
+      const dateMap = new Map();
+      list.forEach(item => {
+        const dateStr = item.date?.split("T")[0] || item.created_at?.split("T")[0];
+        if (!dateStr) return;
+        if (!dateMap.has(dateStr)) dateMap.set(dateStr, new Map());
+        dateMap.get(dateStr).set(Number(item.user_id), item);
+      });
+
+      const dates = Array.from(dateMap.keys()).sort((a, b) => b.localeCompare(a));
+      if (dates.length === 0) {
+        const emptyMsg = `<div style="padding:18px; text-align:center; color:var(--sk-ink-dim);">No meal roster records found for ${this.escapeHtml(month)}.</div>`;
+        containers.forEach(c => { c.innerHTML = emptyMsg; });
+        return;
+      }
+
+      const tier1Ops = operators.map(op => `
+        <th colspan="3">${this.escapeHtml(op.name)}</th>
       `).join("");
+
+      const tier2Slots = operators.map(() => `
+        <th>BFK</th>
+        <th>LNC</th>
+        <th class="matrix-op-end">DNR</th>
+      `).join("");
+
+      const renderCell = (record, apiKey, legacyKey, extraClass = "") => {
+        if (!record) {
+          return `<td class="${extraClass}"><span class="meal-pill meal-pill--none">—</span></td>`;
+        }
+        const isOn = Number(this.getMealFlag(record, apiKey, legacyKey)) === 1;
+        return `<td class="${extraClass}"><span class="meal-pill ${isOn ? "meal-pill--on" : "meal-pill--off"}">${isOn ? "ON" : "OFF"}</span></td>`;
+      };
+
+      const rowsHtml = dates.map(dateStr => {
+        const byUser = dateMap.get(dateStr);
+        const cells = operators.map(op => {
+          const rec = byUser.get(op.id);
+          return [
+            renderCell(rec, "morning_meal", "breakfast"),
+            renderCell(rec, "noon_meal", "lunch"),
+            renderCell(rec, "night_meal", "dinner", "matrix-op-end")
+          ].join("");
+        }).join("");
+
+        return `
+          <tr>
+            <td class="matrix-sticky-col">${this.escapeHtml(dateStr)}</td>
+            ${cells}
+          </tr>
+        `;
+      }).join("");
+
+      const tableHtml = `
+        <table class="hud-matrix-table">
+          <thead>
+            <tr class="matrix-tier-1">
+              <th rowspan="2" class="matrix-corner">DATE</th>
+              ${tier1Ops}
+            </tr>
+            <tr class="matrix-tier-2">
+              ${tier2Slots}
+            </tr>
+          </thead>
+          <tbody>
+            ${rowsHtml}
+          </tbody>
+        </table>
+      `;
+
+      containers.forEach(c => { c.innerHTML = tableHtml; });
     } catch (err) {
       console.error("Failed to fetch monthly meal roster:", err);
-      tbody.innerHTML = `<tr><td colspan="5" style="padding:14px; color:var(--accent-crimson); text-align:center;">Failed to load roster telemetry.</td></tr>`;
+      const errMsg = `<div style="padding:18px; text-align:center; color:var(--sk-acc);">Failed to load meal matrix telemetry.</div>`;
+      containers.forEach(c => { c.innerHTML = errMsg; });
     }
   },
 
@@ -266,6 +374,15 @@ const MealManager = {
       if (btn) {
         btn.addEventListener("click", () => this.toggleMeal(type));
       }
+    });
+
+    document.querySelectorAll("[data-roster-month-input]").forEach(input => {
+      input.addEventListener("change", (e) => {
+        if (e.target.value) {
+          this.syncMonthInputs(e.target.value);
+          this.fetchMonthlyMealRoster();
+        }
+      });
     });
 
     const settingsForm = document.getElementById("messSettingsForm");

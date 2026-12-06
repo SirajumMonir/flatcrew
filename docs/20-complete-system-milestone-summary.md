@@ -104,4 +104,5 @@ This milestone resolved all remaining high-priority functional, security, and UI
 - [21-finance-ledger-and-utility-bills.md](21-finance-ledger-and-utility-bills.md) — Finance ledger alignment, member settlement & Monthly Utility Bills UI (`maid_bill`, `maid` cooking type)
 - [22-multi-tenant-flat-isolation-and-meal-approvals.md](22-multi-tenant-flat-isolation-and-meal-approvals.md) — Multi-tenant flat isolation (`flats`, `FC-XXXXXX` invite codes) & meal change approval queue (`meal_requests`)
 - [23-finance-accounting-separation.md](23-finance-accounting-separation.md) — Two-bucket finance accounting separation (Meal Deposit Pool vs. Monthly Utility Bills)
+- [24-overview-matrix-roster-and-fixed-scroll-layout.md](24-overview-matrix-roster-and-fixed-scroll-layout.md) — Overview Roster/Settlement promotion, two-tier Meal Matrix & fixed internal scroll layout
 
