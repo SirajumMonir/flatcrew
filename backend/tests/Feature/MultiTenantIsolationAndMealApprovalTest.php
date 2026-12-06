@@ -83,7 +83,6 @@ class MultiTenantIsolationAndMealApprovalTest extends TestCase
 
         // Seed Flat B isolated data
         Sanctum::actingAs($managerB);
-        $this->putJson('/api/settings', ['flat_name' => 'Beta Private'])->assertOk();
         $this->putJson('/api/bills', ['month_year' => '2026-12', 'electricity_bill' => 5000])->assertOk();
         $this->postJson('/api/deposits', ['user_id' => $memberB->id, 'amount' => 3000, 'date' => '2026-12-06'])->assertCreated();
         $this->postJson('/api/expenses', ['title' => 'Beta Secret Steak', 'category' => 'bazar', 'amount' => 999, 'date' => '2026-12-06'])->assertCreated();
@@ -110,6 +109,7 @@ class MultiTenantIsolationAndMealApprovalTest extends TestCase
         $this->patchJson("/api/meal-requests/{$reqB->id}/approve")->assertForbidden();
         $this->patchJson("/api/meal-requests/{$reqB->id}/reject")->assertForbidden();
         $this->postJson('/api/meals/toggle', ['meal_type' => 'breakfast', 'target_user_id' => $memberB->id])->assertForbidden();
+        $this->postJson('/api/meals', ['user_id' => $memberB->id, 'date' => '2026-12-02', 'morning_meal' => false, 'noon_meal' => true, 'night_meal' => true])->assertForbidden();
     }
 
     public function test_member_meal_request_and_manager_approve_reject_workflow(): void

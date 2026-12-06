@@ -179,30 +179,45 @@
       <section id="view-meals" class="view-section">
         <div class="ledger-grid" style="margin-top: 0;">
 
-          <!-- Mess Settings & Cutoff Control -->
-          <div class="sakuga-panel" style="padding: 24px;">
-            <h3
-              style="font-family: 'Orbitron', sans-serif; font-size: 15px; color: var(--accent-amber); margin-bottom: 16px;">
-              ⚙️ MESS CONFIG & CUTOFF</h3>
-            <p style="color: var(--text-dim); font-size: 13px; margin-bottom: 20px;">Configure daily meal cutoff times
-              and operational parameters.</p>
+          <!-- Manager Back-Dated Meal Roster Control -->
+          <div id="backdateMealPanel" class="sakuga-panel" style="padding: 24px;">
+            <h3 style="font-family: 'Orbitron', sans-serif; font-size: 15px; color: var(--sk-pri); margin-bottom: 10px;">
+              📅 BACK-DATED &amp; ROSTER MEAL CONTROL</h3>
+            <p style="color: var(--sk-ink-dim); font-size: 13px; margin-bottom: 16px;">Managers can update meals for any past or current date across flat operators.</p>
 
             <div data-role="manager">
-              <form id="messSettingsForm">
-                <div style="margin-bottom: 16px;">
-                  <label
-                    style="display:block; font-size:11px; font-family:'Orbitron', sans-serif; color:var(--text-dim); margin-bottom:6px;">MEAL
-                    OFF CUTOFF TIME</label>
-                  <input type="time" id="cutoffTimeInput" class="sakuga-input" required>
+              <form id="backdateMealForm">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px;">
+                  <div>
+                    <label for="backdateUserSelect" style="display:block; font-size:11px; font-family:'Orbitron', sans-serif; color:var(--sk-ink-dim); margin-bottom:6px;">OPERATOR</label>
+                    <select id="backdateUserSelect" class="sakuga-input" required>
+                      <option value="">Loading operators...</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label for="backdateDateInput" style="display:block; font-size:11px; font-family:'Orbitron', sans-serif; color:var(--sk-ink-dim); margin-bottom:6px;">TARGET DATE</label>
+                    <input type="date" id="backdateDateInput" class="sakuga-input" required>
+                  </div>
                 </div>
-                <button type="submit" class="sakuga-btn" style="width: 100%;">UPDATE MESS SETTINGS</button>
+                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px;">
+                  <label style="display:flex; align-items:center; gap:8px; padding:10px; border:2px solid var(--sk-ink); background:var(--sk-surface-alt); cursor:pointer; font-family:'Orbitron', sans-serif; font-size:11px; font-weight:700;">
+                    <input type="checkbox" id="backdateMorning" checked> BFK
+                  </label>
+                  <label style="display:flex; align-items:center; gap:8px; padding:10px; border:2px solid var(--sk-ink); background:var(--sk-surface-alt); cursor:pointer; font-family:'Orbitron', sans-serif; font-size:11px; font-weight:700;">
+                    <input type="checkbox" id="backdateNoon" checked> LNC
+                  </label>
+                  <label style="display:flex; align-items:center; gap:8px; padding:10px; border:2px solid var(--sk-ink); background:var(--sk-surface-alt); cursor:pointer; font-family:'Orbitron', sans-serif; font-size:11px; font-weight:700;">
+                    <input type="checkbox" id="backdateNight" checked> DNR
+                  </label>
+                </div>
+                <button type="submit" class="sakuga-btn" style="width: 100%;">SAVE MEAL ENTRY</button>
               </form>
             </div>
-              <div data-role-notice="member"
-                style="display:none; padding:12px; border:2px solid var(--sk-ink); background:var(--sk-surface-alt); font-size:12px; font-weight:500; color:var(--sk-ink-dim);">
-                VIEW-ONLY CLEARANCE: Only the active Mess Manager can modify cutoff settings.
-              </div>
+            <div data-role-notice="member"
+              style="display:none; padding:12px; border:2px solid var(--sk-ink); background:var(--sk-surface-alt); font-size:12px; font-weight:500; color:var(--sk-ink-dim);">
+              VIEW-ONLY ROSTER CONTROL: Use Today's Meal Status on Overview to submit meal change requests for Manager approval.
             </div>
+          </div>
 
             <!-- Manager Transfer Control (Manager Only) -->
             <div id="managerTransferPanel" class="sakuga-panel" data-role="manager" style="padding: 24px;">
@@ -551,7 +566,8 @@
         return;
       }
 
-      const todayStr = new Date().toISOString().split("T")[0];
+      const nowLocal = new Date();
+      const todayStr = `${nowLocal.getFullYear()}-${String(nowLocal.getMonth() + 1).padStart(2, "0")}-${String(nowLocal.getDate()).padStart(2, "0")}`;
       document.getElementById("mealDateBadge").textContent = `DATE: ${todayStr}`;
 
       // Flexible Date: Set default value to today, but allow user to change it freely

@@ -26,7 +26,12 @@ class RbacAndManagerTransferTest extends TestCase
         Sanctum::actingAs($member);
 
         // Blocked manager-only actions -> 403
-        $this->putJson('/api/settings', ['flat_name' => 'Hacked'])->assertForbidden();
+        $this->postJson('/api/meals', [
+            'date' => '2026-12-07',
+            'morning_meal' => false,
+            'noon_meal' => true,
+            'night_meal' => true,
+        ])->assertForbidden();
         $this->postJson('/api/deposits', [
             'user_id' => $member->id,
             'amount' => 500,
@@ -45,8 +50,7 @@ class RbacAndManagerTransferTest extends TestCase
         $this->patchJson("/api/messages/{$msg->id}/pin")->assertForbidden();
         $this->putJson('/api/manager/transfer', ['new_manager_id' => $member->id])->assertForbidden();
 
-        // Allowed read, meal toggle, and community chat actions
-        $this->getJson('/api/settings')->assertOk();
+        // Allowed read, meal request, and community chat actions
         $this->getJson('/api/deposits')->assertOk();
         $this->getJson('/api/expenses')->assertOk();
         $this->getJson('/api/bills')->assertOk();
@@ -69,7 +73,13 @@ class RbacAndManagerTransferTest extends TestCase
 
         Sanctum::actingAs($manager);
 
-        $this->putJson('/api/settings', ['flat_name' => 'FlatCrew Alpha'])->assertOk();
+        $this->postJson('/api/meals', [
+            'user_id' => $member->id,
+            'date' => '2026-12-07',
+            'morning_meal' => true,
+            'noon_meal' => false,
+            'night_meal' => true,
+        ])->assertOk();
         $this->postJson('/api/deposits', [
             'user_id' => $member->id,
             'amount' => 1500,
@@ -127,11 +137,11 @@ class RbacAndManagerTransferTest extends TestCase
 
         // Former manager is now blocked from manager-only endpoints
         Sanctum::actingAs($manager->fresh());
-        $this->putJson('/api/settings', ['flat_name' => 'Should Fail'])->assertForbidden();
+        $this->putJson('/api/bills', ['month_year' => '2026-12', 'wifi_bill' => 999])->assertForbidden();
 
         // New manager now has manager clearance
         Sanctum::actingAs($member->fresh());
-        $this->putJson('/api/settings', ['flat_name' => 'New Command'])->assertOk();
+        $this->putJson('/api/bills', ['month_year' => '2026-12', 'wifi_bill' => 1100])->assertOk();
     }
 }
 

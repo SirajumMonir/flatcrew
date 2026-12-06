@@ -1,4 +1,4 @@
-/* Meal Manager, Approval Queue & Tactical Roster Module */
+/* Meal Manager, Back-Dated Control, Approval Queue & Matrix Roster Module */
 const MealManager = {
   eventsBound: false,
   pendingTodayBySlot: {},
@@ -24,12 +24,17 @@ const MealManager = {
 
   async init() {
     this.syncMonthInputs(this.getCurrentMonth());
+    const backdateInput = document.getElementById("backdateDateInput");
+    if (backdateInput && !backdateInput.value) {
+      backdateInput.value = this.getLocalDateString();
+    }
+
     this.bindEvents();
     await Promise.all([
       this.fetchMealRequests(),
       this.fetchTodayMealStatus(),
       this.fetchMonthlyMealRoster(),
-      this.fetchMessSettings()
+      this.fetchBackdateMembers()
     ]);
   },
 
@@ -52,6 +57,11 @@ const MealManager = {
     return `${year}-${month}-${day}`;
   },
 
+  normalizeDate(value) {
+    if (!value) return "";
+    return String(value).slice(0, 10);
+  },
+
   getMealFlag(record, apiKey, legacyKey) {
     if (!record) return 1;
     if (record[apiKey] !== undefined && record[apiKey] !== null) return record[apiKey];
@@ -66,15 +76,14 @@ const MealManager = {
 
   async fetchTodayMealStatus() {
     try {
-      const res = await API_CONFIG.request("/meals", "GET");
-      const list = this.extractArray(res);
-
       const todayStr = this.getLocalDateString();
+      const res = await API_CONFIG.request(`/meals?date=${encodeURIComponent(todayStr)}&per_page=100`, "GET");
+      const list = this.extractArray(res);
       const currentUser = JSON.parse(localStorage.getItem("flatcrew_user") || "{}");
 
       const todayMeal = list.find(m =>
-        (m.date?.split("T")[0] === todayStr || m.created_at?.startsWith(todayStr)) &&
-        (Number(m.user_id) === Number(currentUser.id))
+        this.normalizeDate(m.date) === todayStr &&
+        Number(m.user_id) === Number(currentUser.id)
       ) || { morning_meal: 1, noon_meal: 1, night_meal: 1 };
 
       this.updateMealButton("btn-breakfast", "BREAKFAST", this.getMealFlag(todayMeal, "morning_meal", "breakfast"), this.pendingTodayBySlot.morning_meal);
@@ -112,7 +121,11 @@ const MealManager = {
 
   async toggleMeal(mealType) {
     try {
-      const res = await API_CONFIG.request("/meals/toggle", "POST", { meal_type: mealType });
+      const todayStr = this.getLocalDateString();
+      const res = await API_CONFIG.request("/meals/toggle", "POST", {
+        meal_type: mealType,
+        date: todayStr
+      });
       await this.fetchMealRequests();
       await this.fetchTodayMealStatus();
       await this.fetchMonthlyMealRoster();
@@ -123,11 +136,63 @@ const MealManager = {
         if (typeof FinanceManager !== "undefined") {
           await FinanceManager.fetchFinanceSummary();
         }
-        this.notify(`${mealType.toUpperCase()} status updated.`, "success");
+        this.notify(`${mealType.toUpperCase()} status updated for ${todayStr}.`, "success");
       }
     } catch (err) {
       console.error("Failed to toggle meal:", err);
       this.notify(err?.data?.message || err?.message || "Failed to update meal status.", "error");
+    }
+  },
+
+  async fetchBackdateMembers() {
+    const select = document.getElementById("backdateUserSelect");
+    if (!select) return;
+
+    try {
+      const res = await API_CONFIG.request("/members", "GET");
+      const list = Array.isArray(res?.members) ? res.members : [];
+      const currentUser = JSON.parse(localStorage.getItem("flatcrew_user") || "{}");
+
+      if (list.length === 0) {
+        select.innerHTML = `<option value="${currentUser.id || ""}">${this.escapeHtml(currentUser.name || "Current Operator")}</option>`;
+        return;
+      }
+
+      select.innerHTML = list.map(m => {
+        const selected = Number(m.id) === Number(currentUser.id) ? "selected" : "";
+        return `<option value="${m.id}" ${selected}>${this.escapeHtml(m.name)} (Room: ${this.escapeHtml(m.room_no || "N/A")})</option>`;
+      }).join("");
+
+      await this.hydrateBackdateForm();
+    } catch (err) {
+      console.error("Failed to load back-date operator selector:", err);
+    }
+  },
+
+  async hydrateBackdateForm() {
+    const select = document.getElementById("backdateUserSelect");
+    const dateInput = document.getElementById("backdateDateInput");
+    const bfk = document.getElementById("backdateMorning");
+    const lnc = document.getElementById("backdateNoon");
+    const dnr = document.getElementById("backdateNight");
+    if (!select || !dateInput || !bfk || !lnc || !dnr || !select.value || !dateInput.value) return;
+
+    try {
+      const res = await API_CONFIG.request(
+        `/meals?date=${encodeURIComponent(dateInput.value)}&user_id=${encodeURIComponent(select.value)}&per_page=10`,
+        "GET"
+      );
+      const list = this.extractArray(res);
+      const rec = list.find(m =>
+        this.normalizeDate(m.date) === dateInput.value &&
+        Number(m.user_id) === Number(select.value)
+      );
+
+      bfk.checked = rec ? Boolean(Number(this.getMealFlag(rec, "morning_meal", "breakfast"))) : true;
+      lnc.checked = rec ? Boolean(Number(this.getMealFlag(rec, "noon_meal", "lunch"))) : true;
+      dnr.checked = rec ? Boolean(Number(this.getMealFlag(rec, "night_meal", "dinner"))) : true;
+    } catch (err) {
+      console.error("Failed to hydrate back-dated meal state:", err);
     }
   },
 
@@ -151,7 +216,7 @@ const MealManager = {
         if (
           req.status === "pending" &&
           Number(req.user_id) === Number(currentUser.id) &&
-          req.date?.split("T")[0] === todayStr
+          this.normalizeDate(req.date) === todayStr
         ) {
           this.pendingTodayBySlot[req.meal_slot] = req.requested_state ? 1 : 0;
         }
@@ -170,7 +235,7 @@ const MealManager = {
             return `
               <tr style="border-bottom: 1px solid var(--sk-line-subtle);">
                 <td style="padding: 10px 8px; font-weight: 600;">${opName}${room}</td>
-                <td style="padding: 10px 8px; font-family: 'Orbitron', sans-serif; color: var(--sk-pri);">${this.escapeHtml(req.date?.split("T")[0] || "-")}</td>
+                <td style="padding: 10px 8px; font-family: 'Orbitron', sans-serif; color: var(--sk-pri);">${this.escapeHtml(this.normalizeDate(req.date) || "-")}</td>
                 <td style="padding: 10px 8px; font-family: 'Orbitron', sans-serif; font-size: 11px;">${slotLabel}</td>
                 <td style="padding: 10px 8px; font-weight: 700;">${reqText}</td>
                 <td style="padding: 10px 8px; text-align:right; white-space:nowrap;">
@@ -202,7 +267,7 @@ const MealManager = {
               : (req.status === "rejected" ? "var(--sk-acc)" : "var(--sk-warn)");
             return `
               <tr style="border-bottom: 1px solid var(--sk-line-subtle);">
-                <td style="padding: 10px 8px; font-family: 'Orbitron', sans-serif; color: var(--sk-pri);">${this.escapeHtml(req.date?.split("T")[0] || "-")}</td>
+                <td style="padding: 10px 8px; font-family: 'Orbitron', sans-serif; color: var(--sk-pri);">${this.escapeHtml(this.normalizeDate(req.date) || "-")}</td>
                 <td style="padding: 10px 8px; font-family: 'Orbitron', sans-serif; font-size: 11px;">${slotLabel}</td>
                 <td style="padding: 10px 8px; font-weight: 700;">${reqText}</td>
                 <td style="padding: 10px 8px; font-family: 'Orbitron', sans-serif; font-size: 10px; font-weight: 800; color: ${statusColor};">${this.escapeHtml(req.status.toUpperCase())}</td>
@@ -223,7 +288,8 @@ const MealManager = {
       await Promise.all([
         this.fetchMealRequests(),
         this.fetchTodayMealStatus(),
-        this.fetchMonthlyMealRoster()
+        this.fetchMonthlyMealRoster(),
+        this.hydrateBackdateForm()
       ]);
       if (typeof FinanceManager !== "undefined") {
         await FinanceManager.fetchFinanceSummary();
@@ -253,7 +319,6 @@ const MealManager = {
       const list = this.extractArray(mealsRes);
       const members = Array.isArray(membersRes?.members) ? membersRes.members : [];
 
-      // Build ordered operator columns from active flat members + any historical users in meals
       const operatorMap = new Map();
       members.forEach(m => {
         operatorMap.set(Number(m.id), {
@@ -278,10 +343,9 @@ const MealManager = {
         return;
       }
 
-      // Pivot records into Map<dateStr, Map<userId, mealRecord>>
       const dateMap = new Map();
       list.forEach(item => {
-        const dateStr = item.date?.split("T")[0] || item.created_at?.split("T")[0];
+        const dateStr = this.normalizeDate(item.date || item.created_at);
         if (!dateStr) return;
         if (!dateMap.has(dateStr)) dateMap.set(dateStr, new Map());
         dateMap.get(dateStr).set(Number(item.user_id), item);
@@ -356,20 +420,6 @@ const MealManager = {
     }
   },
 
-  async fetchMessSettings() {
-    try {
-      const res = await API_CONFIG.request("/settings", "GET");
-      const settings = res.settings || res.data || res;
-
-      const cutoffInput = document.getElementById("cutoffTimeInput");
-      if (cutoffInput && settings.meal_cutoff_time) {
-        cutoffInput.value = settings.meal_cutoff_time;
-      }
-    } catch (err) {
-      console.error("Failed to fetch mess settings:", err);
-    }
-  },
-
   bindEvents() {
     if (this.eventsBound) return;
     this.eventsBound = true;
@@ -390,19 +440,50 @@ const MealManager = {
       });
     });
 
-    const settingsForm = document.getElementById("messSettingsForm");
-    if (settingsForm) {
-      settingsForm.addEventListener("submit", async (e) => {
+    const backdateUser = document.getElementById("backdateUserSelect");
+    const backdateDate = document.getElementById("backdateDateInput");
+    if (backdateUser) {
+      backdateUser.addEventListener("change", () => this.hydrateBackdateForm());
+    }
+    if (backdateDate) {
+      backdateDate.addEventListener("change", () => this.hydrateBackdateForm());
+    }
+
+    const backdateForm = document.getElementById("backdateMealForm");
+    if (backdateForm) {
+      backdateForm.addEventListener("submit", async (e) => {
         e.preventDefault();
-        const rawCutoff = document.getElementById("cutoffTimeInput").value;
-        const cutoffTime = rawCutoff && rawCutoff.length === 5 ? `${rawCutoff}:00` : rawCutoff;
+        const user_id = Number(backdateUser?.value);
+        const date = backdateDate?.value;
+        const morning_meal = Boolean(document.getElementById("backdateMorning")?.checked);
+        const noon_meal = Boolean(document.getElementById("backdateNoon")?.checked);
+        const night_meal = Boolean(document.getElementById("backdateNight")?.checked);
+
+        if (!user_id || !date) {
+          this.notify("Select both an operator and target date.", "warning");
+          return;
+        }
 
         try {
-          await API_CONFIG.request("/settings", "PUT", { meal_cutoff_time: cutoffTime });
-          this.notify("Mess settings & cutoff time updated successfully!", "success");
+          const res = await API_CONFIG.request("/meals", "POST", {
+            user_id,
+            date,
+            morning_meal,
+            noon_meal,
+            night_meal
+          });
+          await Promise.all([
+            this.fetchMealRequests(),
+            this.fetchTodayMealStatus(),
+            this.fetchMonthlyMealRoster()
+          ]);
+          if (typeof FinanceManager !== "undefined") {
+            await FinanceManager.fetchFinanceSummary();
+          }
+          this.notify(res?.message || `Meal entry saved for ${date}.`, "success");
         } catch (err) {
-          console.error("Settings Update Error:", err);
-          this.notify(err?.data?.message || err?.message || "Failed to update settings. Manager clearance required.", "error");
+          console.error("Back-dated meal update error:", err);
+          this.notify(err?.data?.message || err?.message || "Failed to save meal entry.", "error");
         }
       });
     }

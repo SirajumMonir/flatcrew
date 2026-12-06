@@ -4,7 +4,6 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\FinanceController;
 use App\Http\Controllers\Api\MealController;
 use App\Http\Controllers\Api\MessageController;
-use App\Http\Controllers\Api\MessSettingController;
 use Illuminate\Support\Facades\Route;
 
 // Public Authentication & Flat Onboarding Routes
@@ -16,9 +15,6 @@ Route::middleware(['auth:sanctum', 'flat'])->group(function () {
     Route::get('/me', [AuthController::class, 'me']);
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/members', [AuthController::class, 'members']);
-
-    // Flat Mess Settings (Read for all flatmates, Write for manager)
-    Route::get('/settings', [MessSettingController::class, 'index']);
 
     // Meal Roster & Request Queue Routes
     Route::get('/meals', [MealController::class, 'index']);
@@ -37,7 +33,6 @@ Route::middleware(['auth:sanctum', 'flat'])->group(function () {
 
     // Manager-Only Administrative Routes (Scoped to flat_id)
     Route::middleware('manager')->group(function () {
-        Route::put('/settings', [MessSettingController::class, 'update']);
         Route::post('/meals', [MealController::class, 'storeOrUpdate']);
         Route::patch('/meal-requests/{mealRequest}/approve', [MealController::class, 'approveRequest']);
         Route::patch('/meal-requests/{mealRequest}/reject', [MealController::class, 'rejectRequest']);

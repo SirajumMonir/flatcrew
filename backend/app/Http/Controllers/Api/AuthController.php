@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Flat;
-use App\Models\MessSetting;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -76,17 +75,6 @@ class AuthController extends Controller
                 ]);
 
                 $flat->update(['created_by' => $creator->id]);
-
-                MessSetting::create([
-                    'flat_id' => $flat->id,
-                    'flat_name' => $flat->name,
-                    'mess_mode' => 'normal',
-                    'cooking_type' => 'maid',
-                    'has_breakfast' => true,
-                    'breakfast_weight' => 1.00,
-                    'min_monthly_meals' => 0,
-                    'meal_cutoff_time' => '21:00:00',
-                ]);
 
                 return $creator;
             });

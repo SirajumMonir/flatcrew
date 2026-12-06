@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Meal;
 use App\Models\MealRequest;
-use App\Models\MessSetting;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -35,7 +34,7 @@ class MealController extends Controller
         }
 
         if ($request->filled('date')) {
-            $query->where('date', $request->date);
+            $query->where('date', Carbon::parse($request->date)->format('Y-m-d'));
         }
 
         if ($request->filled('user_id')) {
@@ -51,7 +50,7 @@ class MealController extends Controller
         ]);
     }
 
-    // Toggle specific meal: Manager applies immediately; Member submits a pending MealRequest
+    // Toggle specific meal: Manager applies immediately (any date); Member submits a pending MealRequest
     public function toggle(Request $request)
     {
         $validated = $request->validate([
@@ -62,22 +61,12 @@ class MealController extends Controller
 
         $actor = $request->user();
         $flatId = $actor->flat_id;
-        $mealDate = $validated['date'] ?? Carbon::now()->toDateString();
+        $mealDate = !empty($validated['date'])
+            ? Carbon::parse($validated['date'])->format('Y-m-d')
+            : Carbon::now()->toDateString();
         $column = self::TYPE_MAP[$validated['meal_type']];
 
-        $settings = MessSetting::where('flat_id', $flatId)->first();
-        $cutoffTime = $settings ? $settings->meal_cutoff_time : '21:00:00';
-        $today = Carbon::now()->toDateString();
-        $nowTime = Carbon::now()->format('H:i:s');
-
         if ($actor->role !== 'manager') {
-            if ($mealDate === $today && $nowTime > $cutoffTime) {
-                return response()->json([
-                    'status' => 'error',
-                    'message' => 'Meal update deadline (' . $cutoffTime . ') has passed for today.',
-                ], 400);
-            }
-
             $existingMeal = Meal::where('flat_id', $flatId)
                 ->where('user_id', $actor->id)
                 ->where('date', $mealDate)
@@ -107,7 +96,7 @@ class MealController extends Controller
             ], 202);
         }
 
-        // Manager direct toggle (self or target member in same flat)
+        // Manager direct toggle (supports current or back-dated entries for self or same-flat member)
         $targetUser = $actor;
         if (!empty($validated['target_user_id'])) {
             $targetUser = User::findOrFail($validated['target_user_id']);
@@ -159,7 +148,7 @@ class MealController extends Controller
         ]);
     }
 
-    // Direct set/update daily meals (Manager only, scoped to same flat)
+    // Direct set/update daily meals for any date (Manager only, scoped to same flat)
     public function storeOrUpdate(Request $request)
     {
         $actor = $request->user();
@@ -178,6 +167,7 @@ class MealController extends Controller
             'night_meal' => 'required|boolean',
         ]);
 
+        $mealDate = Carbon::parse($validated['date'])->format('Y-m-d');
         $targetUserId = $validated['user_id'] ?? $actor->id;
         $targetUser = User::findOrFail($targetUserId);
         if ((int) $targetUser->flat_id !== (int) $actor->flat_id) {
@@ -187,23 +177,37 @@ class MealController extends Controller
             ], 403);
         }
 
-        $meal = Meal::updateOrCreate(
-            [
-                'user_id' => $targetUser->id,
-                'date' => $validated['date'],
-            ],
-            [
-                'flat_id' => $actor->flat_id,
-                'morning_meal' => $validated['morning_meal'],
-                'noon_meal' => $validated['noon_meal'],
-                'night_meal' => $validated['night_meal'],
-                'is_locked' => false,
-            ]
-        );
+        $meal = DB::transaction(function () use ($actor, $targetUser, $mealDate, $validated) {
+            $meal = Meal::updateOrCreate(
+                [
+                    'user_id' => $targetUser->id,
+                    'date' => $mealDate,
+                ],
+                [
+                    'flat_id' => $actor->flat_id,
+                    'morning_meal' => $validated['morning_meal'],
+                    'noon_meal' => $validated['noon_meal'],
+                    'night_meal' => $validated['night_meal'],
+                    'is_locked' => false,
+                ]
+            );
+
+            MealRequest::where('flat_id', $actor->flat_id)
+                ->where('user_id', $targetUser->id)
+                ->where('date', $mealDate)
+                ->where('status', 'pending')
+                ->update([
+                    'status' => 'approved',
+                    'reviewed_by' => $actor->id,
+                    'reviewed_at' => now(),
+                ]);
+
+            return $meal->fresh()->load('user:id,name,room_no');
+        });
 
         return response()->json([
             'status' => 'success',
-            'message' => 'Meal preferences updated successfully',
+            'message' => 'Meal roster updated successfully',
             'meal' => $meal,
         ]);
     }
@@ -258,11 +262,13 @@ class MealController extends Controller
             ], 422);
         }
 
-        $meal = DB::transaction(function () use ($mealRequest, $manager) {
+        $requestDate = Carbon::parse($mealRequest->date)->format('Y-m-d');
+
+        $meal = DB::transaction(function () use ($mealRequest, $manager, $requestDate) {
             $meal = Meal::firstOrCreate(
                 [
                     'user_id' => $mealRequest->user_id,
-                    'date' => $mealRequest->date,
+                    'date' => $requestDate,
                 ],
                 [
                     'flat_id' => $mealRequest->flat_id,

@@ -23,6 +23,7 @@ class MealRequest extends Model
     protected function casts(): array
     {
         return [
+            'date' => 'date:Y-m-d',
             'requested_state' => 'boolean',
             'reviewed_at' => 'datetime',
         ];

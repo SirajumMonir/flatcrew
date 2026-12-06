@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\BazarExpense;
 use App\Models\Deposit;
 use App\Models\Meal;
-use App\Models\MessSetting;
 use App\Models\MonthlyBill;
 use App\Models\User;
 use Carbon\Carbon;
@@ -202,9 +201,8 @@ class FinanceController extends Controller
     {
         $flatId = $request->user()->flat_id;
         $monthYear = $request->query('month_year', Carbon::now()->format('Y-m'));
-        $settings = MessSetting::where('flat_id', $flatId)->first();
-        $breakfastWeight = $settings ? (float) $settings->breakfast_weight : 1.00;
-        $hasBreakfast = $settings ? (bool) $settings->has_breakfast : true;
+        $breakfastWeight = 1.00;
+        $hasBreakfast = true;
 
         $activeMembers = User::where('flat_id', $flatId)
             ->where('status', 'active')

@@ -196,6 +196,7 @@ const RbacManager = {
           }
           if (typeof MealManager !== "undefined") {
             await MealManager.fetchMealRequests();
+            await MealManager.fetchBackdateMembers();
           }
           this.notify(res?.message || "Manager clearance transferred successfully.", "success");
         } catch (err) {

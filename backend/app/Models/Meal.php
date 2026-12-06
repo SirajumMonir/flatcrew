@@ -22,6 +22,7 @@ class Meal extends Model
     protected function casts(): array
     {
         return [
+            'date' => 'date:Y-m-d',
             'morning_meal' => 'boolean',
             'noon_meal' => 'boolean',
             'night_meal' => 'boolean',
