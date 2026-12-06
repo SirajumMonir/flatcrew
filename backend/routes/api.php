@@ -6,6 +6,15 @@ use App\Http\Controllers\Api\MealController;
 use App\Http\Controllers\Api\MessageController;
 use Illuminate\Support\Facades\Route;
 
+// Health Check Route for Zero-Cost Cloud Hosting (Render / Uptime Monitors)
+Route::get('/health', function () {
+    return response()->json([
+        'status' => 'ok',
+        'service' => 'flatcrew-api',
+        'timestamp' => now()->toIso8601String(),
+    ], 200);
+});
+
 // Public Authentication & Flat Onboarding Routes
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);

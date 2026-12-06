@@ -111,4 +111,5 @@ This milestone resolved all remaining high-priority functional, security, and UI
 - [28-chat-sync-optimization-and-billing-cycle-cleanup.md](28-chat-sync-optimization-and-billing-cycle-cleanup.md) — Community Chat N+1 query batching & sync recovery, local migrations sync, and redundant month picker removal
 - [29-lobby-kick-and-flat-join-approval-workflow.md](29-lobby-kick-and-flat-join-approval-workflow.md) — Flat Join Request approval queue, Manager lobby member removal (kick), token revocation & strict membership middleware
 - [30-default-meal-status-off-fix.md](30-default-meal-status-off-fix.md) — Default meal status normalized strictly to `OFF` (`false` / `0`) across schema, controller, Today's Status, and Matrix Roster
+- [31-zero-cost-production-deployment.md](31-zero-cost-production-deployment.md) — Zero-cost live deployment prep (`Dockerfile`, `docker-entrypoint.sh`, `vercel.json`, CORS/proxy/health check, Cloud MySQL SSL & CI workflow)
 

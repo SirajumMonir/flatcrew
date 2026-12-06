@@ -170,11 +170,9 @@ const ChatManager = {
       }
 
       if (msg.media_url) {
-        const apiOrigin = API_CONFIG.BASE_URL.replace(/\/api\/?$/, "");
-        let cleanUrl = msg.media_url;
-        if (cleanUrl.startsWith("/storage")) {
-          cleanUrl = `${apiOrigin}${cleanUrl}`;
-        }
+        const cleanUrl = typeof API_CONFIG.resolveMediaUrl === "function"
+          ? API_CONFIG.resolveMediaUrl(msg.media_url)
+          : msg.media_url;
 
         const mType = msg.media_type || "";
         if (mType === "audio" || cleanUrl.match(/\.(mp3|wav|webm|ogg|m4a)$/i)) {

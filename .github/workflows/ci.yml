@@ -1,0 +1,56 @@
+name: Flatcrew CI
+
+on:
+  push:
+    branches: [dev, main]
+  pull_request:
+    branches: [dev, main]
+
+jobs:
+  backend-tests:
+    name: Backend PHPUnit (PHP 8.3)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: bcmath, gd, mbstring, pdo_mysql, pdo_sqlite, zip
+          coverage: none
+
+      - name: Install Composer dependencies
+        run: composer install --prefer-dist --no-interaction --no-progress
+
+      - name: Prepare environment & run PHPUnit
+        run: |
+          cp -n .env.example .env || true
+          php artisan key:generate --force
+          php artisan config:clear
+          php artisan test
+
+  frontend-checks:
+    name: Frontend JS Syntax Audit
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Run node --check on frontend JS modules
+        run: |
+          for file in frontend/assets/js/*.js; do
+            echo "Checking $file"
+            node --check "$file"
+          done

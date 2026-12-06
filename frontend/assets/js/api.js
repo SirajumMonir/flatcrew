@@ -1,6 +1,44 @@
+const LOCAL_API_BASE_URL = "http://127.0.0.1:8000/api";
+const PROD_API_BASE_URL = "https://flatcrew-api.onrender.com/api";
+
+function resolveApiBaseUrl() {
+  if (typeof window !== "undefined") {
+    if (window.FLATCREW_API_URL && typeof window.FLATCREW_API_URL === "string") {
+      return window.FLATCREW_API_URL.replace(/\/+$/, "");
+    }
+
+    const { protocol, hostname } = window.location || {};
+    const isLocalHost =
+      protocol === "file:" ||
+      hostname === "localhost" ||
+      hostname === "127.0.0.1" ||
+      hostname === "[::1]" ||
+      hostname === "";
+
+    if (isLocalHost) {
+      return LOCAL_API_BASE_URL;
+    }
+  }
+
+  return PROD_API_BASE_URL.replace(/\/+$/, "");
+}
+
 const API_CONFIG = {
-  BASE_URL: "http://127.0.0.1:8000/api",
-  
+  LOCAL_API_BASE_URL,
+  PROD_API_BASE_URL,
+  BASE_URL: resolveApiBaseUrl(),
+
+  getOrigin() {
+    return this.BASE_URL.replace(/\/api\/?$/, "");
+  },
+
+  resolveMediaUrl(url) {
+    if (!url) return "";
+    if (/^https?:\/\//i.test(url)) return url;
+    const cleanPath = String(url).startsWith("/") ? url : `/${url}`;
+    return `${this.getOrigin()}${cleanPath}`;
+  },
+
   getHeaders(isMultipart = false) {
     const headers = {
       "Accept": "application/json"
@@ -27,8 +65,16 @@ const API_CONFIG = {
 
     try {
       const response = await fetch(`${this.BASE_URL}${endpoint}`, options);
-      const result = await response.json();
-      
+      const rawText = await response.text();
+      let result = {};
+      if (rawText) {
+        try {
+          result = JSON.parse(rawText);
+        } catch {
+          result = { status: "error", message: rawText };
+        }
+      }
+
       if (!response.ok) {
         throw { status: response.status, data: result };
       }

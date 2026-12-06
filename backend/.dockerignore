@@ -1,0 +1,16 @@
+.env
+.env.local
+.env.production
+.phpunit.result.cache
+node_modules/
+vendor/
+public/hot
+public/storage
+storage/logs/*.log
+storage/framework/cache/*
+storage/framework/sessions/*
+storage/framework/views/*
+database/*.sqlite
+database/*.sqlite-journal
+tests/
+.git/
