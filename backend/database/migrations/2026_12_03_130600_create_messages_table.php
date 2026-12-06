@@ -14,9 +14,10 @@ return new class extends Migration
         Schema::create('messages', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->constrained('users')->onDelete('cascade');
-            $table->text('message_text')->nullable();
+            $table->text('body')->nullable(); // message_text এর বদলে body করা হলো
             $table->string('media_url')->nullable();
-            $table->enum('media_type', ['text', 'image', 'gif', 'video'])->default('text');
+            // audio এবং gif দুটোই ENUM লিস্টে যুক্ত করা হলো
+            $table->enum('media_type', ['text', 'image', 'gif', 'video', 'audio'])->default('text');
             $table->timestamps();
         });
     }
