@@ -35,11 +35,12 @@ class FinanceBillsAndSummaryTest extends TestCase
             'electricity_bill' => 1000,
             'gas_bill' => 500,
             'wifi_bill' => 500,
-            'bua_bill' => 0,
+            'maid_bill' => 250,
             'other_fixed' => 0,
         ])->assertOk()
             ->assertJsonPath('bills.month_year', $month)
-            ->assertJsonPath('bills.electricity_bill', '1000.00');
+            ->assertJsonPath('bills.electricity_bill', '1000.00')
+            ->assertJsonPath('bills.maid_bill', '250.00');
 
         // 2. Manager records deposit for another member
         $this->postJson('/api/deposits', [
@@ -66,18 +67,18 @@ class FinanceBillsAndSummaryTest extends TestCase
         $summary->assertOk()
             ->assertJsonPath('overview.total_deposit', 4500)
             ->assertJsonPath('overview.total_bazar_cost', 200)
-            ->assertJsonPath('overview.total_fixed_utilities', 2000)
+            ->assertJsonPath('overview.total_fixed_utilities', 2250)
             ->assertJsonPath('overview.total_meals', 2)
             ->assertJsonPath('overview.meal_rate', 100);
 
         $members = collect($summary->json('members'));
         $memberRow = $members->firstWhere('user_id', $member->id);
         $this->assertNotNull($memberRow);
-        // 2 meals * 100 = 200 meal_cost; 2000 / 2 members = 1000 shared_utility; 2500 seat_rent => 3700 total_cost; 4500 - 3700 = +800
+        // 2 meals * 100 = 200 meal_cost; 2250 / 2 members = 1125 shared_utility; 2500 seat_rent => 3825 total_cost; 4500 - 3825 = +675
         $this->assertEquals(200.0, $memberRow['meal_cost']);
-        $this->assertEquals(1000.0, $memberRow['shared_utility']);
-        $this->assertEquals(3700.0, $memberRow['total_cost']);
-        $this->assertEquals(800.0, $memberRow['balance']);
+        $this->assertEquals(1125.0, $memberRow['shared_utility']);
+        $this->assertEquals(3825.0, $memberRow['total_cost']);
+        $this->assertEquals(675.0, $memberRow['balance']);
         $this->assertEquals('Receivable', $memberRow['status']);
     }
 
@@ -94,3 +95,4 @@ class FinanceBillsAndSummaryTest extends TestCase
         ])->assertForbidden();
     }
 }
+

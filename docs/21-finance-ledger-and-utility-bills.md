@@ -8,7 +8,7 @@
 ## 1. Diagnosis & API Payload Gaps
 Audit of `frontend/assets/js/finance.js` and `frontend/dashboard.html` against `FinanceController.php` uncovered four integration gaps:
 1. **Summary & KPI Mismatch (`GET /api/finance/summary`):** `FinanceController@getMonthlySummary` returns `{ overview, members }`, whereas `finance.js` read flat `data.meal_rate`, `data.total_deposit`, `data.total_bazar`, and `data.my_balance` (`undefined`), leaving top KPI cards at `0.00 ৳` with no Member Settlement table.
-2. **Missing Utility Bills UI (`GET /api/bills`, `PUT /api/bills`):** No panel existed in `#view-finance` for viewing or updating monthly fixed utilities (`electricity_bill`, `gas_bill`, `wifi_bill`, `bua_bill`, `other_fixed`).
+2. **Missing Utility Bills UI (`GET /api/bills`, `PUT /api/bills`):** No panel existed in `#view-finance` for viewing or updating monthly fixed utilities (`electricity_bill`, `gas_bill`, `wifi_bill`, `maid_bill`, `other_fixed`).
 3. **Deposit Form Hardcoded to Self (`POST /api/deposits`):** `depositForm` hardcoded `user_id: currentUser.id` instead of allowing the manager to select a flatmate via `GET /api/members` and specify `payment_method`.
 4. **Expense Payload Mismatch (`POST /api/expenses`):** `finance.js` submitted `{ description, amount, date }` instead of `{ title, category, amount, date }` required by `FinanceController@storeExpense`.
 
@@ -19,7 +19,7 @@ Audit of `frontend/assets/js/finance.js` and `frontend/dashboard.html` against `
   - Added `#financeMonthInput` (`type="month"`) billing cycle selector and quick telemetry chips (`#financeTotalMeals`, `#financeTotalUtilities`, `#financeCashInHand`).
   - Added `#depositMemberSelect` and `#depositMethodSelect` to `#depositForm` (4-column `#depositsTableBody`).
   - Added `#expenseCategory` (`bazar`, `utility_market`, `others`) to `#expenseForm` (5-column `#expensesTableBody`).
-  - Added the **Monthly Utility Bills** panel: read-only utility tiles visible to all operators plus manager-gated `#billsForm` (`[data-role="manager"]`) with sibling `[data-role-notice="member"]` view-only banner.
+  - Added the **Monthly Utility Bills** panel: read-only utility tiles (`#billElectricityVal`, `#billGasVal`, `#billWifiVal`, `#billMaidVal`, `#billOtherVal`, `#billTotalVal`) visible to all operators plus manager-gated `#billsForm` (`[data-role="manager"]`, using `maid_bill`) with sibling `[data-role-notice="member"]` view-only banner.
   - Added the **Member Financial Settlement** full-width table (`#settlementTableBody`) displaying meals, meal cost, seat rent, shared utility, total cost, deposit, balance, and `RECEIVABLE`/`DUE` status in Paper-Ink Sakuga styling.
 - **Finance Integration (`frontend/assets/js/finance.js`, `frontend/assets/js/rbac.js`):**
   - Updated `FinanceManager` to query `?month_year=` across `/finance/summary`, `/deposits`, `/expenses`, and `/bills`.
@@ -36,3 +36,4 @@ Audit of `frontend/assets/js/finance.js` and `frontend/dashboard.html` against `
   - Executed `php artisan test` (from `backend/`): **14 passed (95 assertions)**.
 - **Frontend Audits:**
   - `ZERO_DARK_REMNANTS`, `ZERO_NATIVE_DIALOGS`, and `ALL_JS_SYNTAX_OK` across `frontend/`.
+

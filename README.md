@@ -16,11 +16,11 @@ FlatCrew is an enterprise-grade, decoupled web engineering capstone project desi
 ## 📂 Database Schema (7 Core Tables)
 
 1. **`users`**: Manages user roles (`manager`, `member`), room assignments, seat rents, and account statuses.
-2. **`mess_settings`**: Global configurations (Flat name, Normal/Ramadan mode, Bua/Self cooking toggle, meal cutoff times).
+2. **`mess_settings`**: Global configurations (Flat name, Normal/Ramadan mode, Maid/Self cooking toggle, meal cutoff times).
 3. **`meals`**: Daily meal tracking (Morning, Noon, Night) with locking mechanisms.
 4. **`deposits`**: Financial transaction logs for member payments.
 5. **`bazar_expenses`**: Daily market and utility expense tracking with receipt upload support.
-6. **`monthly_bills`**: Fixed utility calculations (Electricity, Gas, Wi-Fi, Bua bill).
+6. **`monthly_bills`**: Fixed utility calculations (Electricity, Gas, Wi-Fi, Maid bill).
 7. **`messages`**: Real-time community chat logs with media support (Images, GIFs, Videos).
 
 ---

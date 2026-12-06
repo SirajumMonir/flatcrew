@@ -9,7 +9,7 @@
 In this phase, we built the core operational logic for mess configuration and daily meal scheduling:
 - **Mess Settings Management (`MessSettingController`):**
   - `GET /api/settings` — Retrieves active mess rules (auto-initializes default settings if none exist).
-  - `PUT /api/settings` — Allows users with the `manager` role to configure `mess_mode` (`normal` / `ramadan`), `cooking_type` (`bua` / `self`), `breakfast_weight`, and `meal_cutoff_time`.
+  - `PUT /api/settings` — Allows users with the `manager` role to configure `mess_mode` (`normal` / `ramadan`), `cooking_type` (`maid` / `self`), `breakfast_weight`, and `meal_cutoff_time`.
 - **Daily Meal Management (`MealController`):**
   - `GET /api/meals` — Lists daily meal records with eager-loaded user details (`user:id,name,room_no`), filterable by `date` and `user_id`.
   - `POST /api/meals` — Allows members to toggle their `morning_meal`, `noon_meal`, and `night_meal` preferences, enforcing `meal_cutoff_time` restrictions for same-day updates (with manager override support).

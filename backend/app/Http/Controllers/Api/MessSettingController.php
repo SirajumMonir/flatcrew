@@ -17,7 +17,7 @@ class MessSettingController extends Controller
             $settings = MessSetting::create([
                 'flat_name' => 'FlatCrew',
                 'mess_mode' => 'normal',
-                'cooking_type' => 'bua',
+                'cooking_type' => 'maid',
                 'has_breakfast' => true,
                 'breakfast_weight' => 1.00,
                 'min_monthly_meals' => 0,
@@ -45,7 +45,7 @@ class MessSettingController extends Controller
         $validated = $request->validate([
             'flat_name' => 'sometimes|string|max:255',
             'mess_mode' => 'sometimes|in:normal,ramadan',
-            'cooking_type' => 'sometimes|in:bua,self',
+            'cooking_type' => 'sometimes|in:maid,self',
             'has_breakfast' => 'sometimes|boolean',
             'breakfast_weight' => 'sometimes|numeric|min:0',
             'min_monthly_meals' => 'sometimes|integer|min:0',

@@ -14,7 +14,7 @@ In this phase, we implemented the core financial and accounting engine for FlatC
   - `GET /api/expenses` — Retrieves daily market costs and utility bills.
   - `POST /api/expenses` — Records market expenses with categorical classification (`bazar`, `utility_market`, `others`) and optional receipt image uploads stored in public disk.
 - **Monthly Fixed Utility Bills (`MonthlyBill`):**
-  - `GET` & `PUT /api/bills` — Manages fixed flat utility costs (Electricity, Gas, Wi-Fi, Bua bill, etc.).
+  - `GET` & `PUT /api/bills` — Manages fixed flat utility costs (Electricity, Gas, Wi-Fi, Maid bill, etc.).
 - **Automated Summary & Meal Rate Engine (`GET /api/finance/summary`):**
   - Calculates dynamic weighted meal rates (`Total Bazar Cost` / `Total Mess Meals`).
   - Distributes shared fixed utility costs and market expenses equally among active members.

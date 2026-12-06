@@ -230,9 +230,9 @@ const FinanceManager = {
       const elec = Number(bills.electricity_bill || 0);
       const gas = Number(bills.gas_bill || 0);
       const wifi = Number(bills.wifi_bill || 0);
-      const bua = Number(bills.bua_bill || 0);
+      const maid = Number(bills.maid_bill || 0);
       const other = Number(bills.other_fixed || 0);
-      const total = elec + gas + wifi + bua + other;
+      const total = elec + gas + wifi + maid + other;
 
       const setText = (id, val) => {
         const el = document.getElementById(id);
@@ -246,14 +246,14 @@ const FinanceManager = {
       setText("billElectricityVal", elec);
       setText("billGasVal", gas);
       setText("billWifiVal", wifi);
-      setText("billBuaVal", bua);
+      setText("billMaidVal", maid);
       setText("billOtherVal", other);
       setText("billTotalVal", total);
 
       setInput("billElectricityInput", elec);
       setInput("billGasInput", gas);
       setInput("billWifiInput", wifi);
-      setInput("billBuaInput", bua);
+      setInput("billMaidInput", maid);
       setInput("billOtherInput", other);
     } catch (err) {
       console.error("Failed to fetch monthly bills:", err);
@@ -357,7 +357,7 @@ const FinanceManager = {
           electricity_bill: parseFloat(document.getElementById("billElectricityInput").value || 0),
           gas_bill: parseFloat(document.getElementById("billGasInput").value || 0),
           wifi_bill: parseFloat(document.getElementById("billWifiInput").value || 0),
-          bua_bill: parseFloat(document.getElementById("billBuaInput").value || 0),
+          maid_bill: parseFloat(document.getElementById("billMaidInput").value || 0),
           other_fixed: parseFloat(document.getElementById("billOtherInput").value || 0)
         };
 

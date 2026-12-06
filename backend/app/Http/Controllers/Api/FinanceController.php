@@ -129,7 +129,7 @@ class FinanceController extends Controller
                 'electricity_bill' => 0,
                 'gas_bill' => 0,
                 'wifi_bill' => 0,
-                'bua_bill' => 0,
+                'maid_bill' => 0,
                 'other_fixed' => 0,
             ]
         );
@@ -154,7 +154,7 @@ class FinanceController extends Controller
             'electricity_bill' => 'sometimes|numeric|min:0',
             'gas_bill' => 'sometimes|numeric|min:0',
             'wifi_bill' => 'sometimes|numeric|min:0',
-            'bua_bill' => 'sometimes|numeric|min:0',
+            'maid_bill' => 'sometimes|numeric|min:0',
             'other_fixed' => 'sometimes|numeric|min:0',
         ]);
 
@@ -194,7 +194,7 @@ class FinanceController extends Controller
         // Fixed Utility Bills
         $bills = MonthlyBill::where('month_year', $monthYear)->first();
         $totalFixedUtilities = $bills
-            ? (float) ($bills->electricity_bill + $bills->gas_bill + $bills->wifi_bill + $bills->bua_bill + $bills->other_fixed)
+            ? (float) ($bills->electricity_bill + $bills->gas_bill + $bills->wifi_bill + $bills->maid_bill + $bills->other_fixed)
             : 0.00;
 
         $perMemberSharedUtility = $memberCount > 0

@@ -2,12 +2,12 @@
 CREATE DATABASE IF NOT EXISTS flatcrew_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE flatcrew_db;
 
--- 1. Mess / Flat Settings Table (Supports Normal/Ramadan mode & Self/Bua cooking)
+-- 1. Mess / Flat Settings Table (Supports Normal/Ramadan mode & Self/Maid cooking)
 CREATE TABLE IF NOT EXISTS mess_settings (
     id INT AUTO_INCREMENT PRIMARY KEY,
     flat_name VARCHAR(100) DEFAULT 'FlatCrew',
     mess_mode ENUM('normal', 'ramadan') DEFAULT 'normal',
-    cooking_type ENUM('bua', 'self') DEFAULT 'bua',
+    cooking_type ENUM('maid', 'self') DEFAULT 'maid',
     has_breakfast TINYINT(1) DEFAULT 1,
     breakfast_weight DECIMAL(3,2) DEFAULT 1.00,
     min_monthly_meals INT DEFAULT 0,
@@ -16,7 +16,7 @@ CREATE TABLE IF NOT EXISTS mess_settings (
 );
 
 -- Insert default settings
-INSERT INTO mess_settings (flat_name, mess_mode, cooking_type, has_breakfast) VALUES ('FlatCrew Alpha', 'normal', 'bua', 1);
+INSERT INTO mess_settings (flat_name, mess_mode, cooking_type, has_breakfast) VALUES ('FlatCrew Alpha', 'normal', 'maid', 1);
 
 -- 2. Users Table (Members & Manager/Admin)
 CREATE TABLE IF NOT EXISTS users (
@@ -69,14 +69,14 @@ CREATE TABLE IF NOT EXISTS bazar_expenses (
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
--- 6. Monthly Bills Table (Fixed costs: Electricity, Gas, WiFi, Bua, etc.)
+-- 6. Monthly Bills Table (Fixed costs: Electricity, Gas, WiFi, Maid, etc.)
 CREATE TABLE IF NOT EXISTS monthly_bills (
     id INT AUTO_INCREMENT PRIMARY KEY,
     month_year VARCHAR(20) NOT NULL, -- e.g., '2026-11'
     electricity_bill DECIMAL(10,2) DEFAULT 0.00,
     gas_bill DECIMAL(10,2) DEFAULT 0.00,
     wifi_bill DECIMAL(10,2) DEFAULT 0.00,
-    bua_bill DECIMAL(10,2) DEFAULT 0.00,
+    maid_bill DECIMAL(10,2) DEFAULT 0.00,
     other_fixed DECIMAL(10,2) DEFAULT 0.00,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );

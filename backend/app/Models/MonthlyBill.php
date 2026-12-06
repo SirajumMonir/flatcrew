@@ -14,7 +14,7 @@ class MonthlyBill extends Model
         'electricity_bill',
         'gas_bill',
         'wifi_bill',
-        'bua_bill',
+        'maid_bill',
         'other_fixed',
     ];
 
@@ -24,7 +24,7 @@ class MonthlyBill extends Model
             'electricity_bill' => 'decimal:2',
             'gas_bill' => 'decimal:2',
             'wifi_bill' => 'decimal:2',
-            'bua_bill' => 'decimal:2',
+            'maid_bill' => 'decimal:2',
             'other_fixed' => 'decimal:2',
         ];
     }
