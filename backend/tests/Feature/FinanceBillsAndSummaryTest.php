@@ -63,24 +63,49 @@ class FinanceBillsAndSummaryTest extends TestCase
             ->assertJsonPath('expense.title', 'Rice & Chicken')
             ->assertJsonPath('expense.category', 'bazar');
 
-        // 4. Summary returns overview & member settlement breakdown
+        // 4. Summary isolates Meal Deposit Pool from Fixed Utility Bills
         $summary = $this->getJson("/api/finance/summary?month_year={$month}");
         $summary->assertOk()
             ->assertJsonPath('overview.total_deposit', 4500)
             ->assertJsonPath('overview.total_bazar_cost', 200)
+            ->assertJsonPath('overview.remaining_meal_cash', 4300)
+            ->assertJsonPath('overview.mess_cash_in_hand', 4300)
             ->assertJsonPath('overview.total_fixed_utilities', 2250)
+            ->assertJsonPath('overview.total_utility_pool', 2250)
+            ->assertJsonPath('overview.per_member_utility_share', 1125)
             ->assertJsonPath('overview.total_meals', 2)
             ->assertJsonPath('overview.meal_rate', 100);
 
         $members = collect($summary->json('members'));
         $memberRow = $members->firstWhere('user_id', $member->id);
         $this->assertNotNull($memberRow);
-        // 2 meals * 100 = 200 meal_cost; 2250 / 2 members = 1125 shared_utility; 2500 seat_rent => 3825 total_cost; 4500 - 3825 = +675
+        // Meal bucket: 4500 deposit - (2 * 100 = 200 meal_cost) = +4300 meal_balance
         $this->assertEquals(200.0, $memberRow['meal_cost']);
+        $this->assertEquals(4300.0, $memberRow['meal_balance']);
+        $this->assertEquals(4300.0, $memberRow['balance']);
+        $this->assertEquals('Receivable', $memberRow['meal_status']);
+        // Utility + Rent bucket: (2250 / 2 = 1125 shared_utility) + 2500 seat_rent = 3625 utility_and_rent_due
         $this->assertEquals(1125.0, $memberRow['shared_utility']);
-        $this->assertEquals(3825.0, $memberRow['total_cost']);
-        $this->assertEquals(675.0, $memberRow['balance']);
-        $this->assertEquals('Receivable', $memberRow['status']);
+        $this->assertEquals(3625.0, $memberRow['utility_and_rent_due']);
+        $this->assertEquals(675.0, $memberRow['net_balance']);
+
+        // 5. Increasing utility bills must NEVER alter meal_rate, remaining_meal_cash, or meal_balance
+        $this->putJson('/api/bills', [
+            'month_year' => $month,
+            'electricity_bill' => 10000,
+        ])->assertOk();
+
+        $afterBills = $this->getJson("/api/finance/summary?month_year={$month}");
+        $afterBills->assertOk()
+            ->assertJsonPath('overview.remaining_meal_cash', 4300)
+            ->assertJsonPath('overview.meal_rate', 100)
+            ->assertJsonPath('overview.total_fixed_utilities', 11250)
+            ->assertJsonPath('overview.per_member_utility_share', 5625);
+
+        $afterMemberRow = collect($afterBills->json('members'))->firstWhere('user_id', $member->id);
+        $this->assertEquals(4300.0, $afterMemberRow['meal_balance']);
+        $this->assertEquals(5625.0, $afterMemberRow['shared_utility']);
+        $this->assertEquals(8125.0, $afterMemberRow['utility_and_rent_due']);
     }
 
     public function test_member_can_view_bills_and_summary_but_cannot_mutate_bills(): void

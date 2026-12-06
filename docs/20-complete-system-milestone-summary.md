@@ -103,4 +103,5 @@ This milestone resolved all remaining high-priority functional, security, and UI
 - [19-live-server-root-entrypoint.md](19-live-server-root-entrypoint.md) — Live Server `/frontend` root & root redirect
 - [21-finance-ledger-and-utility-bills.md](21-finance-ledger-and-utility-bills.md) — Finance ledger alignment, member settlement & Monthly Utility Bills UI (`maid_bill`, `maid` cooking type)
 - [22-multi-tenant-flat-isolation-and-meal-approvals.md](22-multi-tenant-flat-isolation-and-meal-approvals.md) — Multi-tenant flat isolation (`flats`, `FC-XXXXXX` invite codes) & meal change approval queue (`meal_requests`)
+- [23-finance-accounting-separation.md](23-finance-accounting-separation.md) — Two-bucket finance accounting separation (Meal Deposit Pool vs. Monthly Utility Bills)
 

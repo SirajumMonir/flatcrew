@@ -91,22 +91,26 @@
             </div>
       </header>
 
-      <!-- Metrics Grid (Always Visible on Top) -->
-      <div class="metrics-grid">
+      <!-- Metrics Grid (Always Visible on Top: Meal Fund Pool & Rate) -->
+      <div class="metrics-grid" style="grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));">
+        <div class="sakuga-panel metric-card">
+          <div class="metric-title">Total Meal Deposit Pool</div>
+          <div class="metric-value highlight-amber" id="totalDeposit">0.00 ৳</div>
+        </div>
+        <div class="sakuga-panel metric-card">
+          <div class="metric-title">Total Market Expense</div>
+          <div class="metric-value highlight-cyan" id="totalBazar">0.00 ৳</div>
+        </div>
+        <div class="sakuga-panel metric-card">
+          <div class="metric-title">Remaining Meal Cash</div>
+          <div class="metric-value" id="remainingMealCash">0.00 ৳</div>
+        </div>
         <div class="sakuga-panel metric-card">
           <div class="metric-title">Current Meal Rate</div>
           <div class="metric-value highlight-cyan" id="mealRate">0.00 ৳</div>
         </div>
         <div class="sakuga-panel metric-card">
-          <div class="metric-title">Total Deposit</div>
-          <div class="metric-value highlight-amber" id="totalDeposit">0.00 ৳</div>
-        </div>
-        <div class="sakuga-panel metric-card">
-          <div class="metric-title">Total Bazar Expense</div>
-          <div class="metric-value highlight-cyan" id="totalBazar">0.00 ৳</div>
-        </div>
-        <div class="sakuga-panel metric-card">
-          <div class="metric-title">My Balance / Due</div>
+          <div class="metric-title">My Meal Balance</div>
           <div class="metric-value highlight-crimson" id="myBalance">0.00 ৳</div>
         </div>
       </div>
@@ -275,8 +279,9 @@
           </div>
           <div style="display: flex; gap: 16px; flex-wrap: wrap; font-family: 'Orbitron', sans-serif; font-size: 11px;">
             <span>MEALS: <strong id="financeTotalMeals" style="color: var(--sk-pri);">0.00</strong></span>
-            <span>UTILITIES: <strong id="financeTotalUtilities" style="color: var(--sk-warn);">0.00 ৳</strong></span>
-            <span>CASH IN HAND: <strong id="financeCashInHand" style="color: var(--sk-ink);">0.00 ৳</strong></span>
+            <span>REMAINING MEAL CASH: <strong id="financeCashInHand" style="color: var(--sk-ok);">0.00 ৳</strong></span>
+            <span>UTILITY POOL: <strong id="financeTotalUtilities" style="color: var(--sk-warn);">0.00 ৳</strong></span>
+            <span>PER-MEMBER UTILITY: <strong id="financeUtilityShare" style="color: var(--sk-acc);">0.00 ৳</strong></span>
           </div>
         </div>
 
@@ -387,10 +392,14 @@
 
           <!-- Monthly Fixed Utility Bills -->
           <div class="sakuga-panel" style="padding: 24px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px;">
               <h3 style="font-family: 'Orbitron', sans-serif; font-size: 15px; color: var(--sk-acc);">⚡ MONTHLY UTILITY BILLS</h3>
-              <span style="font-family: 'Orbitron', sans-serif; font-size: 11px; font-weight: 800; color: var(--sk-ink);">TOTAL: <span id="billTotalVal">0.00 ৳</span></span>
+              <div style="font-family: 'Orbitron', sans-serif; font-size: 10px; font-weight: 800; color: var(--sk-ink); display: flex; gap: 12px; flex-wrap: wrap;">
+                <span>POOL: <span id="billTotalVal">0.00 ৳</span></span>
+                <span>SHARE/MEMBER: <span id="billPerMemberShareVal" style="color: var(--sk-acc);">0.00 ৳</span></span>
+              </div>
             </div>
+            <p style="font-size: 11px; color: var(--sk-ink-dim); margin-bottom: 14px;">Separate fixed overhead bucket — shared equally across active members and never deducted from Meal Cash.</p>
 
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; margin-bottom: 16px;">
               <div style="padding: 10px; border: 2px solid var(--sk-ink); background: var(--sk-surface-alt);">
@@ -461,12 +470,12 @@
                   <th>OPERATOR</th>
                   <th style="text-align:right;">MEALS</th>
                   <th style="text-align:right;">MEAL COST</th>
-                  <th style="text-align:right;">SEAT RENT</th>
-                  <th style="text-align:right;">UTILITY</th>
-                  <th style="text-align:right;">TOTAL COST</th>
                   <th style="text-align:right;">DEPOSITED</th>
-                  <th style="text-align:right;">BALANCE</th>
-                  <th style="text-align:center;">STATUS</th>
+                  <th style="text-align:right;">MEAL BALANCE</th>
+                  <th style="text-align:right;">UTILITY SHARE</th>
+                  <th style="text-align:right;">SEAT RENT</th>
+                  <th style="text-align:right;">UTILITY+RENT DUE</th>
+                  <th style="text-align:center;">MEAL STATUS</th>
                 </tr>
               </thead>
               <tbody id="settlementTableBody">

@@ -91,12 +91,23 @@ const FinanceManager = {
         totalBazarEl.textContent = `${Number(bazarTotal).toFixed(2)} ৳`;
       }
 
+      const remainingMealCash = Number(
+        overview.remaining_meal_cash ?? overview.mess_cash_in_hand ?? ((overview.total_deposit || 0) - (bazarTotal || 0))
+      );
+      const remainingCashEl = document.getElementById("remainingMealCash");
+      if (remainingCashEl) {
+        remainingCashEl.textContent = `${remainingMealCash.toFixed(2)} ৳`;
+        remainingCashEl.style.color = remainingMealCash < 0 ? "var(--sk-acc)" : "var(--sk-ok)";
+      }
+
       const myRecord = members.find(m => Number(m.user_id) === Number(currentUser.id));
-      const myBalance = myRecord ? Number(myRecord.balance) : Number(overview.my_balance ?? 0);
+      const myMealBalance = myRecord
+        ? Number(myRecord.meal_balance ?? myRecord.balance ?? 0)
+        : Number(overview.my_balance ?? 0);
       const balanceEl = document.getElementById("myBalance");
       if (balanceEl) {
-        balanceEl.textContent = `${myBalance.toFixed(2)} ৳`;
-        balanceEl.style.color = myBalance < 0 ? "var(--sk-acc)" : "var(--sk-ok)";
+        balanceEl.textContent = `${myMealBalance.toFixed(2)} ৳`;
+        balanceEl.style.color = myMealBalance < 0 ? "var(--sk-acc)" : "var(--sk-ok)";
       }
 
       const mealsChip = document.getElementById("financeTotalMeals");
@@ -104,16 +115,26 @@ const FinanceManager = {
         mealsChip.textContent = Number(overview.total_meals).toFixed(2);
       }
 
+      const utilityPool = Number(overview.total_utility_pool ?? overview.total_fixed_utilities ?? 0);
       const utilChip = document.getElementById("financeTotalUtilities");
-      if (utilChip && overview.total_fixed_utilities !== undefined) {
-        utilChip.textContent = `${Number(overview.total_fixed_utilities).toFixed(2)} ৳`;
+      if (utilChip) {
+        utilChip.textContent = `${utilityPool.toFixed(2)} ৳`;
+      }
+
+      const perMemberUtility = Number(overview.per_member_utility_share ?? 0);
+      const utilShareChip = document.getElementById("financeUtilityShare");
+      if (utilShareChip) {
+        utilShareChip.textContent = `${perMemberUtility.toFixed(2)} ৳`;
+      }
+      const billShareEl = document.getElementById("billPerMemberShareVal");
+      if (billShareEl) {
+        billShareEl.textContent = `${perMemberUtility.toFixed(2)} ৳`;
       }
 
       const cashChip = document.getElementById("financeCashInHand");
-      if (cashChip && overview.mess_cash_in_hand !== undefined) {
-        const cashVal = Number(overview.mess_cash_in_hand);
-        cashChip.textContent = `${cashVal.toFixed(2)} ৳`;
-        cashChip.style.color = cashVal < 0 ? "var(--sk-acc)" : "var(--sk-ok)";
+      if (cashChip) {
+        cashChip.textContent = `${remainingMealCash.toFixed(2)} ৳`;
+        cashChip.style.color = remainingMealCash < 0 ? "var(--sk-acc)" : "var(--sk-ok)";
       }
 
       this.renderSettlementTable(members);
@@ -132,22 +153,25 @@ const FinanceManager = {
     }
 
     tbody.innerHTML = members.map(m => {
-      const bal = Number(m.balance || 0);
-      const isDue = bal < 0 || m.status === "Due";
+      const mealBal = Number(m.meal_balance ?? m.balance ?? 0);
+      const isDue = mealBal < 0 || m.meal_status === "Due";
       const badgeBg = isDue ? "#ffe4ec" : "#d1fae5";
       const badgeColor = isDue ? "var(--sk-acc)" : "var(--sk-ok)";
       const badgeLabel = isDue ? "DUE" : "RECEIVABLE";
+      const utilShare = Number(m.shared_utility || 0);
+      const seatRent = Number(m.seat_rent || 0);
+      const utilRentDue = Number(m.utility_and_rent_due ?? (utilShare + seatRent));
 
       return `
         <tr style="border-bottom: 1px solid var(--sk-line-subtle);">
           <td style="padding: 10px 8px; font-weight: 600;">${this.escapeHtml(m.name)} <span style="color:var(--sk-ink-dim); font-size:11px;">(${this.escapeHtml(m.room_no || "N/A")})</span></td>
           <td style="padding: 10px 8px; text-align:right;">${Number(m.total_meals || 0).toFixed(2)}</td>
           <td style="padding: 10px 8px; text-align:right;">${Number(m.meal_cost || 0).toFixed(2)} ৳</td>
-          <td style="padding: 10px 8px; text-align:right;">${Number(m.seat_rent || 0).toFixed(2)} ৳</td>
-          <td style="padding: 10px 8px; text-align:right;">${Number(m.shared_utility || 0).toFixed(2)} ৳</td>
-          <td style="padding: 10px 8px; text-align:right; font-weight: 700;">${Number(m.total_cost || 0).toFixed(2)} ৳</td>
           <td style="padding: 10px 8px; text-align:right; color: var(--sk-warn); font-weight: 700;">${Number(m.total_deposit || 0).toFixed(2)} ৳</td>
-          <td style="padding: 10px 8px; text-align:right; color: ${badgeColor}; font-weight: 800;">${bal.toFixed(2)} ৳</td>
+          <td style="padding: 10px 8px; text-align:right; color: ${badgeColor}; font-weight: 800;">${mealBal.toFixed(2)} ৳</td>
+          <td style="padding: 10px 8px; text-align:right;">${utilShare.toFixed(2)} ৳</td>
+          <td style="padding: 10px 8px; text-align:right;">${seatRent.toFixed(2)} ৳</td>
+          <td style="padding: 10px 8px; text-align:right; color: var(--sk-acc); font-weight: 700;">${utilRentDue.toFixed(2)} ৳</td>
           <td style="padding: 10px 8px; text-align:center;">
             <span style="display:inline-block; padding:2px 8px; border:1.5px solid var(--sk-ink); background:${badgeBg}; color:${badgeColor}; font-family:'Orbitron',sans-serif; font-size:9px; font-weight:800;">${badgeLabel}</span>
           </td>
