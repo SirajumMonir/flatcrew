@@ -303,11 +303,10 @@
         <!-- Finance Cycle Filter & Quick Telemetry -->
         <div class="sakuga-panel" style="padding: 18px 24px; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;">
           <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-            <span style="font-family: 'Orbitron', sans-serif; font-size: 11px; font-weight: 800; color: var(--sk-ink);">BILLING CYCLE</span>
+            <label for="financeStartDate" style="font-family: 'Orbitron', sans-serif; font-size: 11px; font-weight: 800; color: var(--sk-ink);">BILLING CYCLE</label>
             <input type="date" id="financeStartDate" aria-label="Billing Cycle Start Date" class="sakuga-input" style="width: auto; padding: 7px 10px; font-size: 12px;">
             <span style="font-family: 'Orbitron', sans-serif; font-size: 10px; font-weight: 700; color: var(--sk-ink-dim);">TO</span>
             <input type="date" id="financeEndDate" aria-label="Billing Cycle End Date" class="sakuga-input" style="width: auto; padding: 7px 10px; font-size: 12px;">
-            <input type="month" id="financeMonthInput" aria-label="Quick Month Preset" title="Quick month preset" class="sakuga-input" style="width: auto; padding: 7px 10px; font-size: 12px;">
             <button type="button" id="financeCycleApplyBtn" class="sakuga-btn sakuga-btn--ghost sakuga-btn--sm">APPLY</button>
             <span id="financeCycleBadge" style="font-family: 'Orbitron', sans-serif; font-size: 10px; font-weight: 800; color: var(--sk-pri); padding: 4px 8px; border: 1.5px solid var(--sk-ink); background: var(--sk-surface-alt);">--</span>
           </div>

@@ -13,33 +13,67 @@ class MessageController extends Controller
 {
     private const SUPPORTED_EMOJIS = ['👍', '❤️', '😂', '🔥', '😮', '🙏'];
 
+    private const MESSAGE_COLUMNS = [
+        'id',
+        'flat_id',
+        'user_id',
+        'body',
+        'media_url',
+        'media_type',
+        'is_pinned',
+        'edited_at',
+        'created_at',
+        'updated_at',
+    ];
+
+    private function messageRelations(): array
+    {
+        return [
+            'user:id,name,room_no',
+            'reactions:id,message_id,user_id,emoji',
+            'reactions.user:id,name',
+            'reads:id,message_id,user_id,read_at',
+            'reads.user:id,name',
+        ];
+    }
+
     // 1. Get paginated chat messages & pinned notices strictly scoped to user's flat_id
     public function index(Request $request)
     {
         $user = $request->user();
-        $flatId = $user->flat_id;
+        $flatId = (int) $user->flat_id;
 
-        $messages = Message::with(['user:id,name,room_no', 'reactions.user:id,name', 'reads.user:id,name'])
+        $messages = Message::select(self::MESSAGE_COLUMNS)
+            ->with($this->messageRelations())
             ->where('flat_id', $flatId)
             ->orderBy('created_at', 'desc')
             ->paginate(30);
 
         if ($request->boolean('mark_read', false)) {
-            $messageIds = $messages->getCollection()
-                ->filter(fn (Message $m) => (int) $m->user_id !== (int) $user->id)
+            $unreadIds = $messages->getCollection()
+                ->filter(function (Message $m) use ($user) {
+                    if ((int) $m->user_id === (int) $user->id) {
+                        return false;
+                    }
+                    return !$m->reads->contains(fn (MessageRead $r) => (int) $r->user_id === (int) $user->id);
+                })
                 ->pluck('id')
                 ->all();
 
-            $this->recordReadsForUser($flatId, $user->id, $messageIds);
-
-            $messages->getCollection()->each(function (Message $m) {
-                $m->load(['reads.user:id,name']);
-            });
+            if (!empty($unreadIds)) {
+                $this->recordReadsForUser($flatId, (int) $user->id, $unreadIds);
+                // Single batched relation reload across the page (avoids N+1 per message)
+                $messages->getCollection()->load([
+                    'reads:id,message_id,user_id,read_at',
+                    'reads.user:id,name',
+                ]);
+            }
         }
 
         $messages->getCollection()->transform(fn (Message $m) => $this->formatMessage($m));
 
-        $pinnedMessages = Message::with(['user:id,name,room_no', 'reactions.user:id,name', 'reads.user:id,name'])
+        $pinnedMessages = Message::select(self::MESSAGE_COLUMNS)
+            ->with($this->messageRelations())
             ->where('flat_id', $flatId)
             ->where('is_pinned', true)
             ->orderBy('updated_at', 'desc')
@@ -93,7 +127,7 @@ class MessageController extends Controller
             'media_type' => $mediaType,
         ]);
 
-        $message->load(['user:id,name,room_no', 'reactions.user:id,name', 'reads.user:id,name']);
+        $message->load($this->messageRelations());
 
         return response()->json([
             'status' => 'success',
@@ -129,7 +163,7 @@ class MessageController extends Controller
         $message->edited_at = now();
         $message->save();
 
-        $message->load(['user:id,name,room_no', 'reactions.user:id,name', 'reads.user:id,name']);
+        $message->load($this->messageRelations());
 
         return response()->json([
             'status' => 'success',
@@ -180,7 +214,7 @@ class MessageController extends Controller
         $message->is_pinned = !$message->is_pinned;
         $message->save();
 
-        $message->load(['user:id,name,room_no', 'reactions.user:id,name', 'reads.user:id,name']);
+        $message->load($this->messageRelations());
 
         return response()->json([
             'status' => 'success',
@@ -223,7 +257,7 @@ class MessageController extends Controller
             $action = 'added';
         }
 
-        $message->load(['user:id,name,room_no', 'reactions.user:id,name', 'reads.user:id,name']);
+        $message->load($this->messageRelations());
 
         return response()->json([
             'status' => 'success',
@@ -252,7 +286,7 @@ class MessageController extends Controller
         }
 
         $targetIds = $query->pluck('id')->all();
-        $markedCount = $this->recordReadsForUser($user->flat_id, $user->id, $targetIds);
+        $markedCount = $this->recordReadsForUser((int) $user->flat_id, (int) $user->id, $targetIds);
 
         return response()->json([
             'status' => 'success',
@@ -261,32 +295,32 @@ class MessageController extends Controller
     }
 
     /**
-     * Record read receipts for a user across valid flat message IDs.
+     * Batch-record read receipts for a user across valid flat message IDs in a single query.
      */
     private function recordReadsForUser(int $flatId, int $userId, array $messageIds): int
     {
-        if (empty($messageIds)) {
+        $uniqueIds = array_values(array_unique(array_map('intval', $messageIds)));
+        if (empty($uniqueIds)) {
             return 0;
         }
 
         $now = now();
-        $count = 0;
+        $rows = array_map(fn (int $msgId) => [
+            'flat_id' => $flatId,
+            'message_id' => $msgId,
+            'user_id' => $userId,
+            'read_at' => $now,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ], $uniqueIds);
 
-        foreach (array_unique($messageIds) as $msgId) {
-            MessageRead::updateOrCreate(
-                [
-                    'message_id' => (int) $msgId,
-                    'user_id' => $userId,
-                ],
-                [
-                    'flat_id' => $flatId,
-                    'read_at' => $now,
-                ]
-            );
-            $count++;
-        }
+        MessageRead::upsert(
+            $rows,
+            ['message_id', 'user_id'],
+            ['read_at', 'updated_at']
+        );
 
-        return $count;
+        return count($rows);
     }
 
     /**

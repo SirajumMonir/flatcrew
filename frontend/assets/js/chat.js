@@ -5,6 +5,9 @@ const ChatManager = {
   audioChunks: [],
   isRecording: false,
   eventsBound: false,
+  isFetching: false,
+  pendingFetch: null,
+  hasLoadedOnce: false,
   editingMessageId: null,
   confirmDeleteId: null,
   openReactionPickerId: null,
@@ -62,12 +65,22 @@ const ChatManager = {
     const feedContainer = document.getElementById("chatFeed");
     if (!feedContainer) return;
 
+    if (this.isFetching) {
+      this.pendingFetch = {
+        forceScrollSmooth: Boolean(this.pendingFetch?.forceScrollSmooth || forceScrollSmooth),
+        forceRender: Boolean(this.pendingFetch?.forceRender || forceRender)
+      };
+      return;
+    }
+
+    this.isFetching = true;
     try {
       const markRead = this.isChatViewActive() ? 1 : 0;
       const res = await API_CONFIG.request(`/messages?mark_read=${markRead}`, "GET");
       const paginatedData = res.messages || res.data || {};
       const messagesList = paginatedData.data || paginatedData || [];
 
+      this.hasLoadedOnce = true;
       this.lastMessagesCache = Array.isArray(messagesList) ? messagesList : [];
       this.lastPinnedCache = Array.isArray(res.pinned_messages) ? res.pinned_messages : [];
 
@@ -81,6 +94,29 @@ const ChatManager = {
       this.renderMessagesFeed(this.lastMessagesCache, forceScrollSmooth);
     } catch (err) {
       console.error("Failed to fetch chat messages:", err);
+      const errMsg = err?.data?.message || err?.message || "Failed to synchronize comms stream.";
+      if (!this.hasLoadedOnce) {
+        feedContainer.innerHTML = `
+          <div style="text-align:center; padding:24px;">
+            <div style="color:var(--sk-acc); font-family:'Orbitron',sans-serif; font-size:12px; font-weight:800; margin-bottom:10px;">
+              COMMS SYNC INTERRUPTED: ${this.escapeHtml(errMsg)}
+            </div>
+            <button type="button" id="retryChatSyncBtn" class="sakuga-btn sakuga-btn--sm">RETRY SYNC</button>
+          </div>
+        `;
+        const retryBtn = document.getElementById("retryChatSyncBtn");
+        if (retryBtn) {
+          retryBtn.addEventListener("click", () => this.fetchMessages(true, true));
+        }
+        this.notify(errMsg, "error");
+      }
+    } finally {
+      this.isFetching = false;
+      if (this.pendingFetch) {
+        const next = this.pendingFetch;
+        this.pendingFetch = null;
+        this.fetchMessages(next.forceScrollSmooth, next.forceRender);
+      }
     }
   },
 
@@ -570,6 +606,9 @@ const ChatManager = {
   },
 
   startPolling() {
+    if (this.pollInterval) {
+      clearInterval(this.pollInterval);
+    }
     this.pollInterval = setInterval(() => {
       if (this.isChatViewActive()) {
         this.fetchMessages();

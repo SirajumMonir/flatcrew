@@ -9,25 +9,16 @@ const FinanceManager = {
     return `${year}-${month}-${day}`;
   },
 
-  getMonthBounds(monthYear) {
-    const [yStr, mStr] = String(monthYear || "").split("-");
-    const year = Number(yStr) || new Date().getFullYear();
-    const monthIdx = (Number(mStr) || (new Date().getMonth() + 1)) - 1;
+  getDefaultCycleBounds() {
+    const now = new Date();
+    const year = now.getFullYear();
+    const monthIdx = now.getMonth();
     const start = new Date(year, monthIdx, 1);
     const end = new Date(year, monthIdx + 1, 0);
     return {
       startDate: this.formatLocalDate(start),
       endDate: this.formatLocalDate(end)
     };
-  },
-
-  getCurrentMonth() {
-    const input = document.getElementById("financeMonthInput");
-    if (input && input.value) return input.value;
-    const now = new Date();
-    const year = now.getFullYear();
-    const month = String(now.getMonth() + 1).padStart(2, "0");
-    return `${year}-${month}`;
   },
 
   getTodayDate() {
@@ -37,7 +28,7 @@ const FinanceManager = {
   getBillingCycle() {
     const startInput = document.getElementById("financeStartDate");
     const endInput = document.getElementById("financeEndDate");
-    const fallbackBounds = this.getMonthBounds(this.getCurrentMonth());
+    const fallbackBounds = this.getDefaultCycleBounds();
 
     let startDate = startInput && startInput.value ? startInput.value : fallbackBounds.startDate;
     let endDate = endInput && endInput.value ? endInput.value : fallbackBounds.endDate;
@@ -59,13 +50,7 @@ const FinanceManager = {
   },
 
   async init() {
-    const monthInput = document.getElementById("financeMonthInput");
-    const currentMonth = this.getCurrentMonth();
-    if (monthInput && !monthInput.value) {
-      monthInput.value = currentMonth;
-    }
-
-    const bounds = this.getMonthBounds(currentMonth);
+    const bounds = this.getDefaultCycleBounds();
     const startInput = document.getElementById("financeStartDate");
     const endInput = document.getElementById("financeEndDate");
     if (startInput && !startInput.value) startInput.value = bounds.startDate;
@@ -381,20 +366,9 @@ const FinanceManager = {
     if (this.eventsBound) return;
     this.eventsBound = true;
 
-    const monthInput = document.getElementById("financeMonthInput");
     const startInput = document.getElementById("financeStartDate");
     const endInput = document.getElementById("financeEndDate");
     const applyBtn = document.getElementById("financeCycleApplyBtn");
-
-    if (monthInput) {
-      monthInput.addEventListener("change", () => {
-        if (!monthInput.value) return;
-        const bounds = this.getMonthBounds(monthInput.value);
-        if (startInput) startInput.value = bounds.startDate;
-        if (endInput) endInput.value = bounds.endDate;
-        this.refreshAll();
-      });
-    }
 
     if (startInput) {
       startInput.addEventListener("change", () => this.refreshAll());

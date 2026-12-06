@@ -7,6 +7,7 @@ use App\Models\Message;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -163,5 +164,43 @@ class MessageMediaUploadTest extends TestCase
             ->assertOk()
             ->assertJsonPath('deleted_id', $msgId);
         $this->assertNull(Message::find($msgId));
+    }
+
+    public function test_chat_index_mark_read_batches_queries_without_n_plus_one(): void
+    {
+        $flat = Flat::factory()->create();
+        $sender = User::factory()->create(['flat_id' => $flat->id, 'role' => 'manager', 'name' => 'Sender']);
+        $reader = User::factory()->create(['flat_id' => $flat->id, 'role' => 'member', 'name' => 'Reader']);
+
+        for ($i = 1; $i <= 15; $i++) {
+            Message::create([
+                'flat_id' => $flat->id,
+                'user_id' => $sender->id,
+                'body' => "Message #{$i}",
+                'media_type' => 'text',
+            ]);
+        }
+
+        Sanctum::actingAs($reader);
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $firstRes = $this->getJson('/api/messages?mark_read=1')->assertOk();
+        $firstQueryCount = count(DB::getQueryLog());
+        DB::disableQueryLog();
+
+        $this->assertCount(15, $firstRes->json('messages.data'));
+        $this->assertEquals('Reader', $firstRes->json('messages.data.0.seen_by.0.name'));
+        // Constant query count (well under N+1 threshold of 15+ extra queries)
+        $this->assertLessThanOrEqual(20, $firstQueryCount);
+
+        // Second poll with zero new messages skips all read-receipt writes & reloads
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $this->getJson('/api/messages?mark_read=1')->assertOk();
+        $secondQueryCount = count(DB::getQueryLog());
+        DB::disableQueryLog();
+
+        $this->assertLessThan($firstQueryCount, $secondQueryCount);
     }
 }

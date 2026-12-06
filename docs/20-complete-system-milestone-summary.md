@@ -108,4 +108,5 @@ This milestone resolved all remaining high-priority functional, security, and UI
 - [25-ui-component-clean-separation.md](25-ui-component-clean-separation.md) — Clean UI separation centralizing Matrix Roster & Financial Settlement exclusively on Overview
 - [26-date-fix-backdated-meals-and-config-removal.md](26-date-fix-backdated-meals-and-config-removal.md) — Local timezone/date fix, Manager back-dated meal control & Mess Config removal
 - [27-flexible-billing-cycle-optional-utilities-and-advanced-chat.md](27-flexible-billing-cycle-optional-utilities-and-advanced-chat.md) — Flexible Finance billing cycle, optional utility inputs & advanced Community Chat (edit/delete, pin, seen-by, reactions)
+- [28-chat-sync-optimization-and-billing-cycle-cleanup.md](28-chat-sync-optimization-and-billing-cycle-cleanup.md) — Community Chat N+1 query batching & sync recovery, local migrations sync, and redundant month picker removal
 
