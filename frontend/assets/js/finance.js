@@ -53,10 +53,10 @@ const FinanceManager = {
       }
 
       tbody.innerHTML = list.map(item => `
-        <tr style="border-bottom: 1px solid rgba(0, 240, 255, 0.1);">
+        <tr style="border-bottom: 1px solid var(--sk-line-subtle);">
           <td style="padding: 10px 8px;">${item.user?.name || `User #${item.user_id}`}</td>
-          <td style="padding: 10px 8px; color: var(--accent-amber); font-weight: 600;">${Number(item.amount).toFixed(2)} ৳</td>
-          <td style="padding: 10px 8px; color: var(--text-dim); font-size: 12px;">${item.date || item.created_at?.split("T")[0] || "-"}</td>
+          <td style="padding: 10px 8px; color: var(--sk-warn); font-weight: 700;">${Number(item.amount).toFixed(2)} ৳</td>
+          <td style="padding: 10px 8px; color: var(--sk-ink-dim); font-size: 12px;">${item.date || item.created_at?.split("T")[0] || "-"}</td>
         </tr>
       `).join("");
     } catch (err) {
@@ -78,16 +78,29 @@ const FinanceManager = {
       }
 
       tbody.innerHTML = list.map(item => `
-        <tr style="border-bottom: 1px solid rgba(0, 240, 255, 0.1);">
+        <tr style="border-bottom: 1px solid var(--sk-line-subtle);">
           <td style="padding: 10px 8px;">${item.description || item.items || "Bazar"}</td>
-          <td style="padding: 10px 8px; color: var(--accent-cyan); font-weight: 600;">${Number(item.amount).toFixed(2)} ৳</td>
+          <td style="padding: 10px 8px; color: var(--sk-pri); font-weight: 700;">${Number(item.amount).toFixed(2)} ৳</td>
           <td style="padding: 10px 8px; font-size: 13px;">${item.user?.name || `User #${item.user_id}`}</td>
-          <td style="padding: 10px 8px; color: var(--text-dim); font-size: 12px;">${item.date || item.created_at?.split("T")[0] || "-"}</td>
+          <td style="padding: 10px 8px; color: var(--sk-ink-dim); font-size: 12px;">${item.date || item.created_at?.split("T")[0] || "-"}</td>
         </tr>
       `).join("");
     } catch (err) {
       console.error("Failed to fetch expenses:", err);
     }
+  },
+
+  notify(message, type = "info") {
+    if (typeof window.showSakugaToast === "function") {
+      window.showSakugaToast(message, type);
+    } else {
+      console.warn(`[Sakuga ${type}]`, message);
+    }
+  },
+
+  extractError(err, fallback) {
+    const fieldErrors = err?.data?.errors ? Object.values(err.data.errors).flat() : [];
+    return fieldErrors[0] || err?.data?.message || err?.message || fallback;
   },
 
   bindEvents() {
@@ -107,10 +120,10 @@ const FinanceManager = {
           });
           depositForm.reset();
           await this.refreshAll();
-          alert("Deposit recorded successfully!");
+          this.notify("Deposit recorded successfully!", "success");
         } catch (err) {
-          console.error("Deposit Error:", err.data);
-          alert(err.data?.message || "Failed to add deposit. Check manager permissions.");
+          console.error("Deposit Error:", err?.data || err);
+          this.notify(this.extractError(err, "Failed to add deposit. Check manager permissions."), "error");
         }
       });
     }
@@ -131,10 +144,10 @@ const FinanceManager = {
           });
           expenseForm.reset();
           await this.refreshAll();
-          alert("Bazar expense added successfully!");
+          this.notify("Bazar expense added successfully!", "success");
         } catch (err) {
-          console.error("Expense Error:", err.data);
-          alert(err.data?.message || "Failed to add bazar expense.");
+          console.error("Expense Error:", err?.data || err);
+          this.notify(this.extractError(err, "Failed to add bazar expense."), "error");
         }
       });
     }

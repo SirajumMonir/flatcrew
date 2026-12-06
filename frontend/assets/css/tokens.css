@@ -1,21 +1,51 @@
 :root {
-  --bg-sakuga-base: #030407;
-  --bg-sakuga-surface: #0a0d14;
-  --neon-cyan: #00f0ff;
-  --neon-pink: #ff0055;
-  --neon-yellow: #f3e600;
-  --text-light: #ffffff;
-  --text-dim: #7a889b;
-  --hud-border: rgba(0, 240, 255, 0.35);
+  /* Sakuga-VFX Core Semantic Tokens (Paper-Ink Manga-Technical Light Mode) */
+  --sk-bg: #f4f2ec;
+  --sk-card: #ffffff;
+  --sk-surface-alt: #eae6dc;
+  --sk-ink: #111318;
+  --sk-ink-dim: #4f5969;
+  --sk-line: #111318;
+  --sk-line-subtle: rgba(17, 19, 24, 0.16);
+  --sk-pri: #0066ff;
+  --sk-acc: #e6004c;
+  --sk-warn: #b45309;
+  --sk-ok: #047857;
+
+  /* Flatcrew HUD Aliases */
+  --bg-sakuga-base: var(--sk-bg);
+  --bg-sakuga-surface: var(--sk-card);
+  --bg-card: var(--sk-card);
+  --border-hud: var(--sk-line);
+  --hud-border: var(--sk-line);
+
+  --neon-cyan: var(--sk-pri);
+  --neon-pink: var(--sk-acc);
+  --neon-yellow: var(--sk-warn);
+
+  --accent-cyan: var(--sk-pri);
+  --accent-crimson: var(--sk-acc);
+  --accent-amber: var(--sk-warn);
+
+  --text-light: var(--sk-ink);
+  --text-main: var(--sk-ink);
+  --text-dim: var(--sk-ink-dim);
+  --text-muted: var(--sk-ink-dim);
+
   --font-hud: 'Orbitron', 'Space Grotesk', sans-serif;
+  --font-heading: var(--font-hud);
   --font-sans: 'Inter', sans-serif;
 }
 
-* { box-sizing: border-box; margin: 0; padding: 0; }
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
 
 body {
-  background-color: var(--bg-sakuga-base);
-  color: var(--text-light);
+  background-color: var(--sk-bg);
+  color: var(--sk-ink);
   font-family: var(--font-sans);
   min-height: 100vh;
   overflow-x: hidden;

@@ -80,9 +80,16 @@ class FinanceController extends Controller
         ]);
     }
 
-    // 4. Add a bazar expense (with optional receipt image upload)
+    // 4. Add a bazar expense (Manager only, with optional receipt image upload)
     public function storeExpense(Request $request)
     {
+        if ($request->user()->role !== 'manager') {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Unauthorized. Only mess manager can log expenses.',
+            ], 403);
+        }
+
         $validated = $request->validate([
             'title' => 'required|string|max:255',
             'amount' => 'required|numeric|min:1',

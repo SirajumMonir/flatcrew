@@ -4,6 +4,7 @@ const ChatManager = {
   mediaRecorder: null,
   audioChunks: [],
   isRecording: false,
+  eventsBound: false,
 
   presetGifs: [
     { label: "Approved ⚡", url: "https://media.giphy.com/media/111ebonMs90YLu/giphy.gif" },
@@ -15,10 +16,10 @@ const ChatManager = {
   ],
 
   async init() {
-    await this.fetchMessages();
     this.renderGifDrawer();
     this.bindEvents();
     this.startPolling();
+    await this.fetchMessages();
   },
 
   renderGifDrawer() {
@@ -26,9 +27,9 @@ const ChatManager = {
     if (!drawer) return;
 
     drawer.innerHTML = this.presetGifs.map(gif => `
-      <div class="gif-item" data-url="${gif.url}" style="cursor:pointer; border:1px solid rgba(0,240,255,0.25); border-radius:6px; overflow:hidden; background:#050811; text-align:center;">
+      <div class="gif-item" data-url="${gif.url}" style="cursor:pointer; border:2px solid var(--sk-ink); box-shadow:2px 2px 0 var(--sk-ink); overflow:hidden; background:var(--sk-card); text-align:center;">
         <img src="${gif.url}" alt="${gif.label}" style="width:100%; height:70px; object-fit:cover; display:block;">
-        <div style="font-size:10px; padding:4px; color:var(--accent-cyan); font-family:'Orbitron',sans-serif;">${gif.label}</div>
+        <div style="font-size:10px; font-weight:700; padding:4px; color:var(--sk-ink); font-family:'Orbitron',sans-serif;">${gif.label}</div>
       </div>
     `).join("");
 
@@ -41,7 +42,7 @@ const ChatManager = {
     });
   },
 
-  async fetchMessages() {
+  async fetchMessages(forceScrollSmooth = false) {
     const feedContainer = document.getElementById("chatFeed");
     if (!feedContainer) return;
 
@@ -56,6 +57,9 @@ const ChatManager = {
       }
 
       const currentUser = JSON.parse(localStorage.getItem("flatcrew_user") || "{}");
+      const isManager = currentUser.role === "manager";
+      this.renderPinnedNotices(res.pinned_messages || [], isManager);
+
       const sortedMessages = [...messagesList].reverse();
       const wasAtBottom = feedContainer.scrollHeight - feedContainer.scrollTop <= feedContainer.clientHeight + 60;
 
@@ -64,202 +68,305 @@ const ChatManager = {
         const senderName = msg.user?.name || `Operator #${msg.user_id}`;
         const roomNo = msg.user?.room_no ? `(Room: ${msg.user.room_no})` : "";
         const timeStr = msg.created_at ? new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : "";
+        const isPinned = Boolean(msg.is_pinned);
+        const pinBtnHtml = isManager
+          ? `<button type="button" class="pin-msg-btn" data-id="${msg.id}" style="margin-left:8px; background:var(--sk-card); border:1.5px solid var(--sk-ink); color:${isPinned ? 'var(--sk-acc)' : 'var(--sk-ink-dim)'}; font-size:9px; font-weight:700; padding:1px 6px; cursor:pointer; font-family:'Orbitron',sans-serif;">${isPinned ? '📌 UNPIN' : '📌 PIN'}</button>`
+        : (isPinned ? `<span style="margin-left:8px; color:var(--sk-acc); font-size:9px; font-weight:800; font-family:'Orbitron',sans-serif;">📌 PINNED</span>` : "");
 
-        let bodyText = msg.body || "";
-        let mediaHtml = "";
+      let bodyText = msg.body || "";
+      let mediaHtml = "";
 
-        const isDirectGifUrl = /^https?:\/\/.*\.(gif|webp|png|jpg|jpeg)(\?.*)?$/i.test(bodyText.trim());
-        if (isDirectGifUrl) {
-          mediaHtml += `<div style="margin-top:4px;"><img src="${bodyText.trim()}" alt="GIF" style="max-width:220px; border-radius:6px; border:1px solid rgba(0,240,255,0.4); display:block;"></div>`;
-          bodyText = "";
+      const isDirectGifUrl = /^https?:\/\/.*\.(gif|webp|png|jpg|jpeg)(\?.*)?$/i.test(bodyText.trim());
+      if (isDirectGifUrl) {
+        mediaHtml += `<div style="margin-top:4px;"><img src="${bodyText.trim()}" alt="GIF" style="max-width:220px; border:2px solid var(--sk-ink); display:block;"></div>`;
+        bodyText = "";
+      }
+
+      if (msg.media_url) {
+        const apiOrigin = API_CONFIG.BASE_URL.replace(/\/api\/?$/, "");
+        let cleanUrl = msg.media_url;
+        if (cleanUrl.startsWith("/storage")) {
+          cleanUrl = `${apiOrigin}${cleanUrl}`;
         }
 
-        if (msg.media_url) {
-          let cleanUrl = msg.media_url;
-          if (cleanUrl.startsWith("/storage")) {
-            cleanUrl = `http://127.0.0.1:8000${cleanUrl}`;
-          }
-
-          const mType = msg.media_type || "";
-          if (mType === "audio" || cleanUrl.match(/\.(mp3|wav|webm|ogg)$/i)) {
-            mediaHtml += `
+        const mType = msg.media_type || "";
+        if (mType === "audio" || cleanUrl.match(/\.(mp3|wav|webm|ogg|m4a)$/i)) {
+          mediaHtml += `
               <div style="margin-top:6px;">
-                <audio controls preload="metadata" style="height:34px; width:220px; filter: invert(0.9) hue-rotate(150deg);">
+                <audio controls preload="metadata" style="height:34px; width:220px;">
                   <source src="${cleanUrl}">
                   Audio not supported.
                 </audio>
               </div>`;
-          } else {
-            mediaHtml += `
+        } else {
+          mediaHtml += `
               <div style="margin-top:6px;">
                 <a href="${cleanUrl}" target="_blank">
-                  <img src="${cleanUrl}" alt="Attachment" onerror="this.onerror=null; this.src='https://via.placeholder.com/200x120/0a0f1d/00f0ff?text=Media';" style="max-width:220px; max-height:200px; border-radius:6px; border:1px solid rgba(0,240,255,0.35); display:block; object-fit:cover;">
+                  <img src="${cleanUrl}" alt="Attachment" onerror="this.onerror=null; this.src='https://via.placeholder.com/200x120/eae6dc/111318?text=Media';" style="max-width:220px; max-height:200px; border:2px solid var(--sk-ink); display:block; object-fit:cover;">
                 </a>
               </div>`;
-          }
         }
+      }
 
-        return `
+      return `
           <div style="display: flex; flex-direction: column; align-items: ${isMe ? 'flex-end' : 'flex-start'}; margin-bottom: 16px;">
-            <div style="font-size: 11px; font-family: 'Orbitron', sans-serif; color: var(--text-dim); margin-bottom: 4px;">
-              ${senderName} ${roomNo} <span style="font-size: 9px; margin-left: 6px;">${timeStr}</span>
+            <div style="font-size: 11px; font-weight: 700; font-family: 'Orbitron', sans-serif; color: var(--sk-ink-dim); margin-bottom: 4px;">
+              ${senderName} ${roomNo} <span style="font-size: 9px; margin-left: 6px;">${timeStr}</span>${pinBtnHtml}
             </div>
-            <div style="max-width: 75%; padding: 10px 14px; background: ${isMe ? 'rgba(0, 240, 255, 0.12)' : 'rgba(255, 255, 255, 0.05)'}; border: 1px solid ${isMe ? 'var(--accent-cyan)' : 'rgba(255, 255, 255, 0.12)'}; border-radius: 8px; color: #fff; font-size: 13px; word-break: break-word;">
-              ${bodyText ? `<div style="line-height: 1.4;">${escapeHtml(bodyText)}</div>` : ''}
+            <div style="max-width: 75%; padding: 10px 14px; background: ${isMe ? '#e8f0fe' : 'var(--sk-card)'}; border: 2px solid var(--sk-ink); box-shadow: 3px 3px 0 ${isMe ? 'var(--sk-pri)' : 'var(--sk-ink)'}; color: var(--sk-ink); font-size: 13px; word-break: break-word;">
+              ${bodyText ? `<div style="line-height: 1.45;">${escapeHtml(bodyText)}</div>` : ''}
               ${mediaHtml}
             </div>
           </div>
         `;
-      }).join("");
+    }).join("");
 
-      if (wasAtBottom) {
-        feedContainer.scrollTop = feedContainer.scrollHeight;
-      }
-    } catch (err) {
-      console.error("Failed to fetch chat messages:", err);
-    }
+  feedContainer.querySelectorAll(".pin-msg-btn").forEach(btn => {
+    btn.addEventListener("click", () => this.togglePin(btn.getAttribute("data-id")));
+  });
+
+  if(forceScrollSmooth) {
+    this.scrollToBottom(true);
+  } else if(wasAtBottom) {
+    this.scrollToBottom(false);
+  }
+} catch (err) {
+  console.error("Failed to fetch chat messages:", err);
+}
   },
+
+renderPinnedNotices(pinnedList, isManager) {
+  const bar = document.getElementById("pinnedNoticesBar");
+  if (!bar) return;
+
+  if (!Array.isArray(pinnedList) || pinnedList.length === 0) {
+    bar.style.display = "none";
+    bar.innerHTML = "";
+    return;
+  }
+
+  bar.style.display = "block";
+  bar.innerHTML = `<div style="font-family:'Orbitron',sans-serif; font-size:10px; font-weight:800; color:var(--sk-acc); margin-bottom:6px; letter-spacing:1px;">📌 PINNED NOTICES</div>`
+    + pinnedList.map(msg => {
+      const author = escapeHtml(msg.user?.name || `Operator #${msg.user_id}`);
+      const text = escapeHtml(msg.body || (msg.media_url ? `[${(msg.media_type || "media").toUpperCase()} ATTACHMENT]` : ""));
+      const unpinBtn = isManager
+          ? `<button type="button" class="pin-msg-btn" data-id="${msg.id}" style="margin-left:8px; background:var(--sk-card); border:1.5px solid var(--sk-acc); color:var(--sk-acc); font-size:9px; font-weight:700; padding:2px 6px; cursor:pointer;">UNPIN</button>`
+          : "";
+      return `<div style="font-size:12px; color:var(--sk-ink); display:flex; justify-content:space-between; align-items:center; padding:2px 0;"><span><strong style="color:var(--sk-pri);">${author}:</strong> ${text}</span>${unpinBtn}</div>`;
+    }).join("");
+
+  bar.querySelectorAll(".pin-msg-btn").forEach(btn => {
+    btn.addEventListener("click", () => this.togglePin(btn.getAttribute("data-id")));
+  });
+},
+
+  async togglePin(messageId) {
+  if (!messageId) return;
+  try {
+    const res = await API_CONFIG.request(`/messages/${messageId}/pin`, "PATCH");
+    this.notify(res?.message || "Notice pin updated.", "success");
+    await this.fetchMessages();
+  } catch (err) {
+    console.error("Failed to toggle notice pin:", err);
+    this.notify(err?.data?.message || "Unauthorized. Manager clearance required.", "error");
+  }
+},
+
+scrollToBottom(smooth = true) {
+  const feedContainer = document.getElementById("chatFeed");
+  if (!feedContainer) return;
+
+  feedContainer.scrollTo({
+    top: feedContainer.scrollHeight,
+    behavior: smooth ? "smooth" : "auto"
+  });
+
+  feedContainer.querySelectorAll("img").forEach(img => {
+    if (!img.complete) {
+      img.addEventListener("load", () => {
+        feedContainer.scrollTo({
+          top: feedContainer.scrollHeight,
+          behavior: smooth ? "smooth" : "auto"
+        });
+      }, { once: true });
+    }
+  });
+},
 
   async sendMessage(body, mediaFile) {
-    try {
-      const formData = new FormData();
-      if (body) formData.append("body", body);
-      
-      if (mediaFile) {
-        formData.append("media", mediaFile);
-        const isAudio = mediaFile.type.startsWith("audio/") || mediaFile.name.endsWith(".webm") || mediaFile.name.endsWith(".mp3");
-        formData.append("media_type", isAudio ? "audio" : "image");
-      }
+  try {
+    const formData = new FormData();
+    if (body) formData.append("body", body);
 
-      const token = localStorage.getItem("flatcrew_token");
-      const res = await fetch("http://127.0.0.1:8000/api/messages", {
-        method: "POST",
-        headers: {
-          "Authorization": `Bearer ${token}`,
-          "Accept": "application/json"
-        },
-        body: formData
-      });
-
-      const data = await res.json();
-      if (!res.ok) throw data;
-
-      await this.fetchMessages();
-      const feedContainer = document.getElementById("chatFeed");
-      if (feedContainer) feedContainer.scrollTop = feedContainer.scrollHeight;
-    } catch (err) {
-      console.error("Transmission Error:", err);
-      alert(err.message || err.message?.media?.[0] || "Failed to transmit message. Check file size/format.");
+    if (mediaFile) {
+      formData.append("media", mediaFile);
+      const lowerName = (mediaFile.name || "").toLowerCase();
+      const isAudio = (mediaFile.type && mediaFile.type.startsWith("audio/"))
+        || /\.(webm|mp3|wav|ogg|m4a)$/.test(lowerName);
+      const isGif = mediaFile.type === "image/gif" || lowerName.endsWith(".gif");
+      formData.append("media_type", isAudio ? "audio" : (isGif ? "gif" : "image"));
     }
-  },
+
+    await API_CONFIG.request("/messages", "POST", formData, true);
+
+    const chatSection = document.getElementById("view-chat");
+    if (chatSection && !chatSection.classList.contains("active") && window.FlatcrewHUD?.activateView) {
+      window.FlatcrewHUD.activateView("view-chat");
+    }
+
+    await this.fetchMessages(true);
+    return true;
+  } catch (err) {
+    console.error("Transmission Error:", err);
+    const errMsg = err?.data?.errors?.media?.[0]
+      || err?.data?.errors?.body?.[0]
+      || err?.data?.message
+      || err?.message
+      || "Failed to transmit message. Check file size/format.";
+    this.notify(errMsg, "error");
+    return false;
+  }
+},
+
+notify(message, type = "info") {
+  if (typeof window.showSakugaToast === "function") {
+    window.showSakugaToast(message, type);
+  } else {
+    console.warn(`[Sakuga ${type}]`, message);
+  }
+},
+
+updateAttachButtonLabel(fileInput) {
+  const attachBtn = document.getElementById("attachBtn");
+  const fileLabel = document.getElementById("fileLabel");
+  const hasFile = Boolean(fileInput && fileInput.files && fileInput.files.length > 0);
+  const fileName = hasFile ? fileInput.files[0].name : "";
+  const shortName = fileName.length > 12 ? `${fileName.substring(0, 12)}...` : fileName;
+
+  if (attachBtn) {
+    attachBtn.textContent = hasFile ? `📎 ${shortName}` : "📎 FILE";
+    attachBtn.title = hasFile ? fileName : "Attach image, GIF, or audio";
+  }
+  if (fileLabel) {
+    fileLabel.textContent = hasFile ? `📎 ${shortName}` : "📎 Media";
+  }
+},
 
   async toggleVoiceRecording() {
-    const voiceBtn = document.getElementById("voiceRecordBtn");
-    if (!voiceBtn) return;
+  const voiceBtn = document.getElementById("voiceRecordBtn");
+  if (!voiceBtn) return;
 
-    if (!this.isRecording) {
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        this.mediaRecorder = new MediaRecorder(stream);
-        this.audioChunks = [];
+  if (!this.isRecording) {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      this.mediaRecorder = new MediaRecorder(stream);
+      this.audioChunks = [];
 
-        this.mediaRecorder.ondataavailable = (e) => {
-          if (e.data.size > 0) this.audioChunks.push(e.data);
-        };
+      this.mediaRecorder.ondataavailable = (e) => {
+        if (e.data.size > 0) this.audioChunks.push(e.data);
+      };
 
-        this.mediaRecorder.onstop = async () => {
-          const audioBlob = new Blob(this.audioChunks, { type: "audio/webm" });
-          const audioFile = new File([audioBlob], `voice_${Date.now()}.webm`, { type: "audio/webm" });
-          stream.getTracks().forEach(track => track.stop());
-          await this.sendMessage("", audioFile);
-        };
+      this.mediaRecorder.onstop = async () => {
+        const audioBlob = new Blob(this.audioChunks, { type: "audio/webm" });
+        const audioFile = new File([audioBlob], `voice_${Date.now()}.webm`, { type: "audio/webm" });
+        stream.getTracks().forEach(track => track.stop());
+        await this.sendMessage("", audioFile);
+      };
 
-        this.mediaRecorder.start();
-        this.isRecording = true;
-        voiceBtn.textContent = "⏹️ STOP & SEND";
-        voiceBtn.style.background = "#ff0055";
-        voiceBtn.style.color = "#fff";
-        voiceBtn.style.borderColor = "#ff0055";
-      } catch (err) {
-        alert("Microphone access denied or unavailable.");
-      }
-    } else {
-      this.mediaRecorder.stop();
-      this.isRecording = false;
-      voiceBtn.textContent = "🎙️ VOICE";
-      voiceBtn.style.background = "rgba(255, 184, 0, 0.12)";
-      voiceBtn.style.color = "var(--accent-amber)";
-      voiceBtn.style.borderColor = "var(--accent-amber)";
+      this.mediaRecorder.start();
+      this.isRecording = true;
+      voiceBtn.textContent = "⏹️ STOP & SEND";
+      voiceBtn.style.background = "var(--sk-acc)";
+      voiceBtn.style.color = "#ffffff";
+      voiceBtn.style.borderColor = "var(--sk-ink)";
+    } catch (err) {
+      this.notify("Microphone access denied or unavailable.", "error");
     }
-  },
+  } else {
+    this.mediaRecorder.stop();
+    this.isRecording = false;
+    voiceBtn.textContent = "🎙️ VOICE";
+    voiceBtn.style.background = "";
+    voiceBtn.style.color = "";
+    voiceBtn.style.borderColor = "";
+  }
+},
 
-  bindEvents() {
-    const chatForm = document.getElementById("chatForm");
-    if (chatForm) {
-      chatForm.addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const input = document.getElementById("chatInput");
-        const fileInput = document.getElementById("chatMediaFile");
-        
-        const body = input ? input.value.trim() : "";
-        const mediaFile = (fileInput && fileInput.files && fileInput.files[0]) ? fileInput.files[0] : null;
+bindEvents() {
+  if (this.eventsBound) return;
+  this.eventsBound = true;
 
-        if (!body && !mediaFile) return;
+  const chatForm = document.getElementById("chatForm");
+  const fileInput = document.getElementById("chatMediaFile");
+  const attachBtn = document.getElementById("attachBtn");
 
-        // Clear inputs immediately
+  if (attachBtn && fileInput) {
+    attachBtn.addEventListener("click", () => fileInput.click());
+  }
+
+  if (fileInput) {
+    fileInput.addEventListener("change", () => {
+      this.updateAttachButtonLabel(fileInput);
+    });
+  }
+
+  if (chatForm) {
+    chatForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const input = document.getElementById("chatInput");
+      const submitBtn = chatForm.querySelector('button[type="submit"]');
+
+      const body = input ? input.value.trim() : "";
+      const mediaFile = (fileInput && fileInput.files && fileInput.files[0]) ? fileInput.files[0] : null;
+
+      if (!body && !mediaFile) return;
+
+      if (submitBtn) submitBtn.disabled = true;
+      const sent = await this.sendMessage(body, mediaFile);
+      if (submitBtn) submitBtn.disabled = false;
+
+      if (sent) {
         if (input) input.value = "";
         if (fileInput) fileInput.value = "";
-        const fileLabel = document.getElementById("fileLabel");
-        if (fileLabel) fileLabel.textContent = "📎 Media";
-
-        await this.sendMessage(body, mediaFile);
-      });
-    }
-
-    const fileInput = document.getElementById("chatMediaFile");
-    if (fileInput) {
-      fileInput.addEventListener("change", () => {
-        const fileLabel = document.getElementById("fileLabel");
-        if (fileLabel) {
-          fileLabel.textContent = fileInput.files.length > 0
-            ? `📎 ${fileInput.files[0].name.substring(0, 10)}...`
-            : "📎 Media";
-        }
-      });
-    }
-
-    const voiceBtn = document.getElementById("voiceRecordBtn");
-    if (voiceBtn) {
-      voiceBtn.addEventListener("click", () => this.toggleVoiceRecording());
-    }
-
-    const gifToggleBtn = document.getElementById("gifToggleBtn");
-    const gifDrawer = document.getElementById("gifDrawer");
-    if (gifToggleBtn && gifDrawer) {
-      gifToggleBtn.addEventListener("click", () => {
-        gifDrawer.style.display = gifDrawer.style.display === "grid" ? "none" : "grid";
-      });
-    }
-
-    document.querySelectorAll(".quick-chip").forEach(chip => {
-      chip.addEventListener("click", () => {
-        const input = document.getElementById("chatInput");
-        if (input) {
-          input.value = chip.getAttribute("data-text");
-          input.focus();
-        }
-      });
-    });
-  },
-
-  startPolling() {
-    this.pollInterval = setInterval(() => {
-      const chatSection = document.getElementById("view-chat");
-      if (chatSection && chatSection.classList.contains("active")) {
-        this.fetchMessages();
+        this.updateAttachButtonLabel(fileInput);
       }
-    }, 5000);
+    });
   }
+
+  const voiceBtn = document.getElementById("voiceRecordBtn");
+  if (voiceBtn) {
+    voiceBtn.addEventListener("click", () => this.toggleVoiceRecording());
+  }
+
+  const gifToggleBtn = document.getElementById("gifToggleBtn");
+  const gifDrawer = document.getElementById("gifDrawer");
+  if (gifToggleBtn && gifDrawer) {
+    gifToggleBtn.addEventListener("click", () => {
+      gifDrawer.style.display = gifDrawer.style.display === "grid" ? "none" : "grid";
+    });
+  }
+
+  document.querySelectorAll(".quick-chip").forEach(chip => {
+    chip.addEventListener("click", () => {
+      const input = document.getElementById("chatInput");
+      if (input) {
+        input.value = chip.getAttribute("data-text");
+        input.focus();
+      }
+    });
+  });
+},
+
+startPolling() {
+  this.pollInterval = setInterval(() => {
+    const chatSection = document.getElementById("view-chat");
+    if (chatSection && chatSection.classList.contains("active")) {
+      this.fetchMessages();
+    }
+  }, 5000);
+}
 };
 
 function escapeHtml(text) {

@@ -14,7 +14,15 @@ class Message extends Model
         'body',
         'media_url',
         'media_type',
+        'is_pinned',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'is_pinned' => 'boolean',
+        ];
+    }
 
     public function user()
     {

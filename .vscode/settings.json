@@ -1,0 +1,11 @@
+{
+  "liveServer.settings.root": "/frontend",
+  "liveServer.settings.ignoreFiles": [
+    "**/.git/**",
+    "**/backend/storage/**",
+    "**/backend/public/storage/**",
+    "**/backend/vendor/**",
+    "**/*.log"
+  ]
+}
+

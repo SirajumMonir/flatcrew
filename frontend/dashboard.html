@@ -1,22 +1,31 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>FLATCREW // COMMAND CENTER</title>
-  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Inter:wght@400;500&display=swap"
+    rel="stylesheet">
   <link rel="stylesheet" href="assets/css/tokens.css">
   <link rel="stylesheet" href="assets/css/sakuga-fx.css">
   <link rel="stylesheet" href="assets/css/layout.css">
   <style>
-    .view-section { display: none; }
-    .view-section.active { display: block; }
+    .view-section {
+      display: none;
+    }
+
+    .view-section.active {
+      display: block;
+    }
+
     .ledger-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
       gap: 24px;
       margin-top: 24px;
     }
+
     .hud-table {
       width: 100%;
       border-collapse: collapse;
@@ -24,16 +33,19 @@
       text-align: left;
       margin-top: 12px;
     }
+
     .hud-table th {
       font-family: 'Orbitron', sans-serif;
       font-size: 10px;
       letter-spacing: 1px;
-      color: var(--accent-cyan);
+      color: var(--sk-ink);
+      background: var(--sk-surface-alt);
       padding: 10px 8px;
-      border-bottom: 1px solid rgba(0, 240, 255, 0.3);
+      border-bottom: 2px solid var(--sk-ink);
     }
   </style>
 </head>
+
 <body>
 
   <div class="dashboard-container">
@@ -49,7 +61,7 @@
         </ul>
       </div>
       <div>
-        <button id="logoutBtn" class="sakuga-btn" style="width: 100%; background: #ff0055; color: #fff;">LOGOUT</button>
+        <button id="logoutBtn" class="sakuga-btn sakuga-btn--danger" style="width: 100%;">LOGOUT</button>
       </div>
     </aside>
 
@@ -57,12 +69,21 @@
     <main class="main-content">
       <header style="margin-bottom: 32px; display: flex; justify-content: space-between; align-items: center;">
         <div>
-          <h1 style="font-family: 'Orbitron', sans-serif; font-size: 24px; color: #00f0ff;">COMMAND CENTER</h1>
-          <p id="welcomeUser" style="color: var(--text-dim); font-size: 14px; margin-top: 4px;">Loading operator details...</p>
+          <h1 style="font-family: 'Orbitron', sans-serif; font-size: 24px; color: var(--sk-ink); letter-spacing: 1px;">
+            COMMAND <span style="color: var(--sk-pri);">CENTER</span></h1>
+          <p id="welcomeUser" style="color: var(--sk-ink-dim); font-size: 14px; margin-top: 4px;">Loading operator
+            details...</p>
         </div>
-        <div class="sakuga-panel" style="padding: 10px 20px; font-family: 'Orbitron', sans-serif; font-size: 12px; color: #00f0ff;">
-          STATUS: ONLINE ⚡
-        </div>
+        <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+            <div id="roleBadge" class="sakuga-panel"
+              style="padding: 10px 16px; font-family: 'Orbitron', sans-serif; font-size: 11px; font-weight: 800; color: var(--sk-pri);">
+              CLEARANCE: SYNCING...
+            </div>
+              <div class="sakuga-panel"
+                style="padding: 10px 20px; font-family: 'Orbitron', sans-serif; font-size: 12px; font-weight: 800; color: var(--sk-ok);">
+                STATUS: ONLINE ⚡
+              </div>
+            </div>
       </header>
 
       <!-- Metrics Grid (Always Visible on Top) -->
@@ -89,10 +110,13 @@
       <section id="view-overview" class="view-section active">
         <div class="sakuga-panel" style="padding: 24px;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-            <h3 style="font-family: 'Orbitron', sans-serif; font-size: 16px; color: #fff;">TODAY'S MEAL STATUS</h3>
-            <span id="mealDateBadge" style="font-family: 'Orbitron', sans-serif; font-size: 11px; color: #00f0ff;"></span>
+            <h3 style="font-family: 'Orbitron', sans-serif; font-size: 16px; color: var(--sk-ink);">TODAY'S MEAL STATUS
+            </h3>
+            <span id="mealDateBadge"
+              style="font-family: 'Orbitron', sans-serif; font-size: 11px; font-weight: 800; color: var(--sk-pri);"></span>
           </div>
-          <p style="color: var(--text-dim); font-size: 13px; margin-bottom: 16px;">Toggle your meal state directly to the backend API.</p>
+          <p style="color: var(--text-dim); font-size: 13px; margin-bottom: 16px;">Toggle your meal state directly to
+            the backend API.</p>
           <div style="display: flex; gap: 12px; flex-wrap: wrap;">
             <button id="btn-breakfast" class="sakuga-btn">BREAKFAST: LOADING...</button>
             <button id="btn-lunch" class="sakuga-btn">LUNCH: LOADING...</button>
@@ -107,16 +131,27 @@
           <!-- Monthly Roster Table -->
           <div class="sakuga-panel" style="padding: 24px;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-              <h3 style="font-family: 'Orbitron', sans-serif; font-size: 15px; color: var(--accent-cyan);">MONTHLY MEAL ROSTER</h3>
-              <span style="font-family: 'Orbitron', sans-serif; font-size: 11px; color: var(--text-dim);">LIVE SYNC</span>
+              <h3 style="font-family: 'Orbitron', sans-serif; font-size: 15px; color: var(--accent-cyan);">MONTHLY MEAL
+                ROSTER</h3>
+              <span style="font-family: 'Orbitron', sans-serif; font-size: 11px; color: var(--text-dim);">LIVE
+                SYNC</span>
             </div>
             <div style="max-height: 400px; overflow-y: auto;">
               <table class="hud-table">
                 <thead>
-                  <tr><th>DATE</th><th>OPERATOR</th><th style="text-align:center;">BKF</th><th style="text-align:center;">LNC</th><th style="text-align:center;">DNR</th></tr>
+                  <tr>
+                    <th>DATE</th>
+                    <th>OPERATOR</th>
+                    <th style="text-align:center;">BKF</th>
+                    <th style="text-align:center;">LNC</th>
+                    <th style="text-align:center;">DNR</th>
+                  </tr>
                 </thead>
                 <tbody id="mealRosterTableBody">
-                  <tr><td colspan="5" style="padding:14px; text-align:center; color:var(--text-dim);">Loading roster...</td></tr>
+                  <tr>
+                    <td colspan="5" style="padding:14px; text-align:center; color:var(--text-dim);">Loading roster...
+                    </td>
+                  </tr>
                 </tbody>
               </table>
             </div>
@@ -124,18 +159,59 @@
 
           <!-- Mess Settings & Cutoff Control -->
           <div class="sakuga-panel" style="padding: 24px;">
-            <h3 style="font-family: 'Orbitron', sans-serif; font-size: 15px; color: var(--accent-amber); margin-bottom: 16px;">⚙️ MESS CONFIG & CUTOFF</h3>
-            <p style="color: var(--text-dim); font-size: 13px; margin-bottom: 20px;">Configure daily meal cutoff times and operational parameters.</p>
-            
-            <form id="messSettingsForm">
-              <div style="margin-bottom: 16px;">
-                <label style="display:block; font-size:11px; font-family:'Orbitron', sans-serif; color:var(--text-dim); margin-bottom:6px;">MEAL OFF CUTOFF TIME</label>
-                <input type="time" id="cutoffTimeInput" class="sakuga-input" required>
+            <h3
+              style="font-family: 'Orbitron', sans-serif; font-size: 15px; color: var(--accent-amber); margin-bottom: 16px;">
+              ⚙️ MESS CONFIG & CUTOFF</h3>
+            <p style="color: var(--text-dim); font-size: 13px; margin-bottom: 20px;">Configure daily meal cutoff times
+              and operational parameters.</p>
+
+            <div data-role="manager">
+              <form id="messSettingsForm">
+                <div style="margin-bottom: 16px;">
+                  <label
+                    style="display:block; font-size:11px; font-family:'Orbitron', sans-serif; color:var(--text-dim); margin-bottom:6px;">MEAL
+                    OFF CUTOFF TIME</label>
+                  <input type="time" id="cutoffTimeInput" class="sakuga-input" required>
+                </div>
+                <button type="submit" class="sakuga-btn" style="width: 100%;">UPDATE MESS SETTINGS</button>
+              </form>
+            </div>
+              <div data-role-notice="member"
+                style="display:none; padding:12px; border:2px solid var(--sk-ink); background:var(--sk-surface-alt); font-size:12px; font-weight:500; color:var(--sk-ink-dim);">
+                VIEW-ONLY CLEARANCE: Only the active Mess Manager can modify cutoff settings.
               </div>
-              <button type="submit" class="sakuga-btn" style="width: 100%;">UPDATE MESS SETTINGS</button>
-            </form>
-          </div>
-        </div>
+            </div>
+
+            <!-- Manager Transfer Control (Manager Only) -->
+            <div id="managerTransferPanel" class="sakuga-panel" data-role="manager" style="padding: 24px;">
+              <h3
+                style="font-family: 'Orbitron', sans-serif; font-size: 15px; color: var(--sk-acc); margin-bottom: 12px;">
+                👑 COMMAND TRANSFER</h3>
+              <p style="color: var(--sk-ink-dim); font-size: 13px; margin-bottom: 16px;">Transfer active Manager
+                clearance to another flat member. You will be demoted to Member immediately.</p>
+              <div style="margin-bottom: 14px;">
+                <label
+                  style="display:block; font-size:11px; font-family:'Orbitron', sans-serif; color:var(--sk-ink-dim); margin-bottom:6px;">NEW
+                  MANAGER CANDIDATE</label>
+                <select id="newManagerSelect" class="sakuga-input">
+                  <option value="">Loading members...</option>
+                </select>
+              </div>
+                <button type="button" id="initiateTransferBtn" class="sakuga-btn sakuga-btn--danger"
+                  style="width: 100%;">TRANSFER COMMAND</button>
+                <div id="transferConfirmBox"
+                  style="display: none; margin-top: 14px; padding: 12px; border: 2px solid var(--sk-acc); background: #fff1f2;">
+                  <p id="transferConfirmText"
+                    style="font-size: 12px; font-weight: 600; color: var(--sk-ink); margin-bottom: 10px;"></p>
+                  <div style="display: flex; gap: 8px;">
+                    <button type="button" id="confirmTransferBtn" class="sakuga-btn sakuga-btn--danger"
+                      style="flex: 1; padding: 10px; font-size: 11px;">CONFIRM</button>
+                    <button type="button" id="cancelTransferBtn" class="sakuga-btn sakuga-btn--ghost"
+                      style="flex: 1; padding: 10px; font-size: 11px;">CANCEL</button>
+                  </div>
+                </div>
+              </div>
+            </div>
       </section>
 
       <!-- VIEW 3: FINANCE LEDGER -->
@@ -143,93 +219,155 @@
         <div class="ledger-grid">
           <!-- Add Deposit Form -->
           <div class="sakuga-panel" style="padding: 24px;">
-            <h3 style="font-family: 'Orbitron', sans-serif; font-size: 15px; color: var(--accent-amber); margin-bottom: 16px;">+ RECORD DEPOSIT</h3>
-            <form id="depositForm">
-              <div style="margin-bottom: 14px;">
-                <label style="display:block; font-size:11px; font-family:'Orbitron'; color:var(--text-dim); margin-bottom:6px;">AMOUNT (BDT)</label>
-                <input type="number" step="0.01" id="depositAmount" class="sakuga-input" placeholder="e.g. 2000" required>
+            <h3
+              style="font-family: 'Orbitron', sans-serif; font-size: 15px; color: var(--accent-amber); margin-bottom: 16px;">
+              + RECORD DEPOSIT</h3>
+            <div data-role="manager">
+              <form id="depositForm">
+                <div style="margin-bottom: 14px;">
+                  <label
+                    style="display:block; font-size:11px; font-family:'Orbitron'; color:var(--text-dim); margin-bottom:6px;">AMOUNT
+                    (BDT)</label>
+                  <input type="number" step="0.01" id="depositAmount" class="sakuga-input" placeholder="e.g. 2000"
+                    required>
+                </div>
+                <div style="margin-bottom: 16px;">
+                  <label
+                    style="display:block; font-size:11px; font-family:'Orbitron'; color:var(--text-dim); margin-bottom:6px;">DATE</label>
+                  <input type="date" id="depositDate" class="sakuga-input" required>
+                </div>
+                <button type="submit" class="sakuga-btn" style="width:100%;">SUBMIT DEPOSIT</button>
+              </form>
+            </div>
+              <div data-role-notice="member"
+                style="display:none; padding:10px 12px; margin-bottom:12px; border:2px solid var(--sk-ink); background:var(--sk-surface-alt); font-size:12px; font-weight:500; color:var(--sk-ink-dim);">
+                VIEW-ONLY LEDGER: Only the active Manager can record deposits.
               </div>
-              <div style="margin-bottom: 16px;">
-                <label style="display:block; font-size:11px; font-family:'Orbitron'; color:var(--text-dim); margin-bottom:6px;">DATE</label>
-                <input type="date" id="depositDate" class="sakuga-input" required>
-              </div>
-              <button type="submit" class="sakuga-btn" style="width:100%;">SUBMIT DEPOSIT</button>
-            </form>
 
-            <h4 style="font-family: 'Orbitron', sans-serif; font-size: 12px; color: #fff; margin-top: 24px;">RECENT DEPOSITS</h4>
-            <table class="hud-table">
-              <thead>
-                <tr><th>OPERATOR</th><th>AMOUNT</th><th>DATE</th></tr>
-              </thead>
-              <tbody id="depositsTableBody"></tbody>
-            </table>
-          </div>
+              <h4 style="font-family: 'Orbitron', sans-serif; font-size: 12px; color: var(--sk-ink); margin-top: 24px;">
+                RECENT DEPOSITS</h4>
+              <table class="hud-table">
+                <thead>
+                  <tr>
+                    <th>OPERATOR</th>
+                    <th>AMOUNT</th>
+                    <th>DATE</th>
+                  </tr>
+                </thead>
+                <tbody id="depositsTableBody"></tbody>
+              </table>
+            </div>
 
-          <!-- Add Bazar Expense Form -->
-          <div class="sakuga-panel" style="padding: 24px;">
-            <h3 style="font-family: 'Orbitron', sans-serif; font-size: 15px; color: var(--accent-cyan); margin-bottom: 16px;">+ LOG BAZAR EXPENSE</h3>
-            <form id="expenseForm">
-              <div style="margin-bottom: 14px;">
-                <label style="display:block; font-size:11px; font-family:'Orbitron'; color:var(--text-dim); margin-bottom:6px;">BAZAR ITEMS / DESCRIPTION</label>
-                <input type="text" id="expenseDesc" class="sakuga-input" placeholder="e.g. Rice, Chicken, Vegetables" required>
+            <!-- Add Bazar Expense Form -->
+            <div class="sakuga-panel" style="padding: 24px;">
+              <h3
+                style="font-family: 'Orbitron', sans-serif; font-size: 15px; color: var(--accent-cyan); margin-bottom: 16px;">
+                + LOG BAZAR EXPENSE</h3>
+              <div data-role="manager">
+                <form id="expenseForm">
+                  <div style="margin-bottom: 14px;">
+                    <label
+                      style="display:block; font-size:11px; font-family:'Orbitron'; color:var(--text-dim); margin-bottom:6px;">BAZAR
+                      ITEMS / DESCRIPTION</label>
+                    <input type="text" id="expenseDesc" class="sakuga-input"
+                      placeholder="e.g. Rice, Chicken, Vegetables" required>
+                  </div>
+                  <div style="margin-bottom: 14px;">
+                    <label
+                      style="display:block; font-size:11px; font-family:'Orbitron'; color:var(--text-dim); margin-bottom:6px;">TOTAL
+                      COST (BDT)</label>
+                    <input type="number" step="0.01" id="expenseAmount" class="sakuga-input" placeholder="e.g. 850"
+                      required>
+                  </div>
+                  <div style="margin-bottom: 16px;">
+                    <label
+                      style="display:block; font-size:11px; font-family:'Orbitron'; color:var(--text-dim); margin-bottom:6px;">DATE</label>
+                    <input type="date" id="expenseDate" class="sakuga-input" required>
+                  </div>
+                  <button type="submit" class="sakuga-btn" style="width:100%;">LOG EXPENSE</button>
+                </form>
               </div>
-              <div style="margin-bottom: 14px;">
-                <label style="display:block; font-size:11px; font-family:'Orbitron'; color:var(--text-dim); margin-bottom:6px;">TOTAL COST (BDT)</label>
-                <input type="number" step="0.01" id="expenseAmount" class="sakuga-input" placeholder="e.g. 850" required>
-              </div>
-              <div style="margin-bottom: 16px;">
-                <label style="display:block; font-size:11px; font-family:'Orbitron'; color:var(--text-dim); margin-bottom:6px;">DATE</label>
-                <input type="date" id="expenseDate" class="sakuga-input" required>
-              </div>
-              <button type="submit" class="sakuga-btn" style="width:100%;">LOG EXPENSE</button>
-            </form>
+                <div data-role-notice="member"
+                  style="display:none; padding:10px 12px; margin-bottom:12px; border:2px solid var(--sk-ink); background:var(--sk-surface-alt); font-size:12px; font-weight:500; color:var(--sk-ink-dim);">
+                  VIEW-ONLY LEDGER: Only the active Manager can log expenses.
+                </div>
 
-            <h4 style="font-family: 'Orbitron', sans-serif; font-size: 12px; color: #fff; margin-top: 24px;">RECENT BAZAR EXPENSES</h4>
-            <table class="hud-table">
-              <thead>
-                <tr><th>ITEMS</th><th>COST</th><th>BY</th><th>DATE</th></tr>
-              </thead>
-              <tbody id="expensesTableBody"></tbody>
-            </table>
-          </div>
-        </div>
+                <h4
+                  style="font-family: 'Orbitron', sans-serif; font-size: 12px; color: var(--sk-ink); margin-top: 24px;">
+                  RECENT BAZAR EXPENSES</h4>
+                <table class="hud-table">
+                  <thead>
+                    <tr>
+                      <th>ITEMS</th>
+                      <th>COST</th>
+                      <th>BY</th>
+                      <th>DATE</th>
+                    </tr>
+                  </thead>
+                  <tbody id="expensesTableBody"></tbody>
+                </table>
+              </div>
+            </div>
       </section>
 
       <!-- VIEW 4: COMMUNITY CHAT -->
       <section id="view-chat" class="view-section">
-        <div class="sakuga-panel" style="padding: 24px; display: flex; flex-direction: column; height: 580px; position: relative;">
+        <div class="sakuga-panel"
+          style="padding: 24px; display: flex; flex-direction: column; height: 580px; position: relative;">
           <!-- Chat Header -->
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 1px solid rgba(0, 240, 255, 0.2); padding-bottom: 12px;">
-            <h3 style="font-family: 'Orbitron', sans-serif; font-size: 15px; color: var(--accent-cyan);">TACTICAL COMMS // NOTICE BOARD</h3>
-            <span style="font-family: 'Orbitron', sans-serif; font-size: 11px; color: var(--accent-amber);">LIVE SYNC: ACTIVE ⚡</span>
-          </div>
+            <div
+              style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 2px solid var(--sk-ink); padding-bottom: 12px;">
+              <h3 style="font-family: 'Orbitron', sans-serif; font-size: 15px; color: var(--sk-ink);">TACTICAL COMMS //
+                NOTICE BOARD</h3>
+              <span
+                style="font-family: 'Orbitron', sans-serif; font-size: 11px; font-weight: 800; color: var(--sk-ok);">LIVE
+                SYNC: ACTIVE ⚡</span>
+            </div>
 
-          <!-- Quick Chips -->
-          <div style="display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap;">
-            <button type="button" class="sakuga-btn quick-chip" data-text="🛒 Bazar Done for today!" style="font-size: 10px; padding: 6px 12px;">🛒 Bazar Done</button>
-            <button type="button" class="sakuga-btn quick-chip" data-text="🍽️ Meal Off for Tonight." style="font-size: 10px; padding: 6px 12px;">🍽️ Meal Off</button>
-            <button type="button" class="sakuga-btn quick-chip" data-text="💰 Deposit Sent to Manager." style="font-size: 10px; padding: 6px 12px;">💰 Deposit Sent</button>
-            <button type="button" class="sakuga-btn quick-chip" data-text="🔥 Gas/Utility Issue in Flat!" style="font-size: 10px; padding: 6px 12px; border-color:var(--accent-crimson); color:var(--accent-crimson);">🔥 Utility Issue</button>
-          </div>
+            <!-- Quick Chips -->
+            <div style="display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap;">
+              <button type="button" class="sakuga-btn sakuga-btn--ghost sakuga-btn--sm quick-chip"
+                data-text="🛒 Bazar Done for today!">🛒 Bazar Done</button>
+              <button type="button" class="sakuga-btn sakuga-btn--ghost sakuga-btn--sm quick-chip"
+                data-text="🍽️ Meal Off for Tonight.">🍽️ Meal Off</button>
+              <button type="button" class="sakuga-btn sakuga-btn--ghost sakuga-btn--sm quick-chip"
+                data-text="💰 Deposit Sent to Manager.">💰 Deposit Sent</button>
+              <button type="button" class="sakuga-btn sakuga-btn--danger sakuga-btn--sm quick-chip"
+                data-text="🔥 Gas/Utility Issue in Flat!">🔥 Utility Issue</button>
+            </div>
 
-          <!-- Messages Scrollable Feed -->
-          <div id="chatFeed" style="flex: 1; overflow-y: auto; background: rgba(3, 4, 7, 0.6); border: 1px solid rgba(0, 240, 255, 0.15); border-radius: 6px; padding: 16px; margin-bottom: 12px;">
-            <div style="text-align:center; color:var(--text-dim); padding:20px;">Synchronizing comms stream...</div>
-          </div>
+            <!-- Pinned Notice Board Strip -->
+            <div id="pinnedNoticesBar"
+              style="display: none; background: #fff1f2; border: 2px solid var(--sk-acc); box-shadow: 3px 3px 0 var(--sk-ink); padding: 10px 12px; margin-bottom: 10px; max-height: 92px; overflow-y: auto;">
+            </div>
 
-          <!-- Built-in GIF Picker Drawer (Hidden by default) -->
-          <div id="gifDrawer" style="display: none; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; background: #070b14; border: 1px solid var(--accent-cyan); padding: 12px; border-radius: 6px; margin-bottom: 12px;"></div>
-
-<!-- Chat Input Form -->
-          <form id="chatForm" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-            <input type="file" id="chatMediaFile" accept="image/*,audio/*,.gif" style="display: none;">
-            <button type="button" id="attachBtn" class="sakuga-btn" style="padding: 10px 12px; font-size: 11px; background: rgba(0, 240, 255, 0.12); color: var(--accent-cyan); border-color: var(--accent-cyan);">📎 FILE</button>
-            <button type="button" id="gifToggleBtn" class="sakuga-btn" style="padding: 10px 12px; font-size: 11px;">👾 GIF</button>
-            <button type="button" id="voiceRecordBtn" class="sakuga-btn" style="padding: 10px 12px; font-size: 11px; background: rgba(255, 184, 0, 0.12); color: var(--accent-amber); border-color: var(--accent-amber);">🎙️ VOICE</button>
-            <input type="text" id="chatInput" class="sakuga-input" placeholder="Type message or paste GIF URL..." style="flex: 1; min-width: 160px; margin-bottom: 0;">
-            <button type="submit" class="sakuga-btn" style="padding: 10px 20px;">TRANSMIT ➤</button>
-          </form>
+            <!-- Messages Scrollable Feed -->
+              <div id="chatFeed"
+                style="flex: 1; overflow-y: auto; background: var(--sk-bg); border: 2px solid var(--sk-ink); padding: 16px; margin-bottom: 12px;">
+                <div style="text-align:center; color:var(--sk-ink-dim); padding:20px;">Synchronizing comms stream...
                 </div>
+              </div>
+
+              <!-- Built-in GIF Picker Drawer (Hidden by default) -->
+              <div id="gifDrawer"
+                style="display: none; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; background: var(--sk-surface-alt); border: 2px solid var(--sk-ink); padding: 12px; margin-bottom: 12px;">
+              </div>
+
+              <!-- Chat Input Form -->
+              <form id="chatForm" action="javascript:void(0);"
+                style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                <input type="file" id="chatMediaFile" accept="image/*,audio/*,.gif,.ogg,.m4a" style="display: none;">
+                <button type="button" id="attachBtn" class="sakuga-btn sakuga-btn--ghost"
+                  style="padding: 10px 12px; font-size: 11px;">📎 FILE</button>
+                <button type="button" id="gifToggleBtn" class="sakuga-btn sakuga-btn--ghost"
+                  style="padding: 10px 12px; font-size: 11px;">👾 GIF</button>
+                <button type="button" id="voiceRecordBtn" class="sakuga-btn sakuga-btn--amber"
+                  style="padding: 10px 12px; font-size: 11px;">🎙️ VOICE</button>
+                <input type="text" id="chatInput" class="sakuga-input" placeholder="Type message or paste GIF URL..."
+                  style="flex: 1; min-width: 160px; margin-bottom: 0;">
+                <button type="submit" class="sakuga-btn" style="padding: 10px 20px;">TRANSMIT ➤</button>
+              </form>
+            </div>
       </section>
     </main>
   </div>
@@ -240,6 +378,7 @@
   <script src="assets/js/meals.js"></script>
   <script src="assets/js/finance.js"></script>
   <script src="assets/js/chat.js"></script> <!-- এই লাইনটি যুক্ত করতে হবে -->
+  <script src="assets/js/rbac.js"></script>
   <script>
     document.addEventListener("DOMContentLoaded", () => {
       const token = localStorage.getItem("flatcrew_token");
@@ -252,11 +391,11 @@
 
       const todayStr = new Date().toISOString().split("T")[0];
       document.getElementById("mealDateBadge").textContent = `DATE: ${todayStr}`;
-      
+
       // Flexible Date: Set default value to today, but allow user to change it freely
       const depositDateInput = document.getElementById("depositDate");
       const expenseDateInput = document.getElementById("expenseDate");
-      
+
       if (depositDateInput && !depositDateInput.value) depositDateInput.value = todayStr;
       if (expenseDateInput && !expenseDateInput.value) expenseDateInput.value = todayStr;
 
@@ -264,22 +403,53 @@
         document.getElementById("welcomeUser").textContent = `Welcome back, Operator ${user.name} (Room: ${user.room_no || 'N/A'})`;
       }
 
-      // Sidebar Navigation Switcher (SPA-style)
+      // Sidebar Navigation Switcher (SPA-style with active-tab persistence)
       const navLinks = document.querySelectorAll("#sidebarNav a");
       const sections = document.querySelectorAll(".view-section");
+      const ACTIVE_VIEW_KEY = "flatcrew_active_view";
+
+      function activateView(targetId, updateHash = true) {
+        const validSection = Array.from(sections).find(sec => sec.id === targetId);
+        const resolvedId = validSection ? targetId : "view-overview";
+
+        navLinks.forEach(l => {
+          l.classList.toggle("active", l.getAttribute("data-target") === resolvedId);
+        });
+
+        sections.forEach(sec => {
+          sec.classList.toggle("active", sec.id === resolvedId);
+        });
+
+        localStorage.setItem(ACTIVE_VIEW_KEY, resolvedId);
+        if (updateHash && window.location.hash !== `#${resolvedId}`) {
+          history.replaceState(null, "", `#${resolvedId}`);
+        }
+
+        if (resolvedId === "view-chat") {
+          const chatFeed = document.getElementById("chatFeed");
+          if (chatFeed) {
+            chatFeed.scrollTo({ top: chatFeed.scrollHeight, behavior: "smooth" });
+          }
+        }
+      }
+
+      window.FlatcrewHUD = { activateView };
 
       navLinks.forEach(link => {
         link.addEventListener("click", (e) => {
           e.preventDefault();
           const targetId = link.getAttribute("data-target");
-
-          navLinks.forEach(l => l.classList.remove("active"));
-          link.classList.add("active");
-
-          sections.forEach(sec => {
-            sec.classList.toggle("active", sec.id === targetId);
-          });
+          activateView(targetId);
         });
+      });
+
+      const hashTarget = window.location.hash ? window.location.hash.slice(1) : "";
+      const savedTarget = localStorage.getItem(ACTIVE_VIEW_KEY) || "";
+      activateView(hashTarget || savedTarget || "view-overview", Boolean(hashTarget || savedTarget));
+
+      window.addEventListener("hashchange", () => {
+        const nextId = window.location.hash ? window.location.hash.slice(1) : "view-overview";
+        activateView(nextId, false);
       });
 
       document.getElementById("logoutBtn").addEventListener("click", () => {
@@ -289,4 +459,5 @@
     });
   </script>
 </body>
+
 </html>

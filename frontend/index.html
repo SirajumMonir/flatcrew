@@ -1,10 +1,12 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>FLATCREW // SAKUGA VFX HUD</title>
-  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;850&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;850&family=Inter:wght@400;500&display=swap"
+    rel="stylesheet">
   <link rel="stylesheet" href="assets/css/tokens.css">
   <link rel="stylesheet" href="assets/css/sakuga-fx.css">
   <style>
@@ -15,22 +17,27 @@
       min-height: 100vh;
       padding: 20px;
     }
+
     .sakuga-card {
       width: 100%;
       max-width: 440px;
       padding: 40px;
     }
+
     .sakuga-tag {
-      background: rgba(255, 0, 85, 0.15);
-      border: 1px solid var(--neon-pink);
-      color: var(--neon-pink);
+      background: #ffe4ec;
+      border: 2px solid var(--sk-ink);
+      color: var(--sk-acc);
       font-family: var(--font-hud);
       font-size: 9px;
+      font-weight: 800;
       letter-spacing: 3px;
       padding: 4px 10px;
       display: inline-block;
       margin-bottom: 14px;
+      box-shadow: 2px 2px 0 var(--sk-ink);
     }
+
     .sakuga-title {
       font-family: var(--font-hud);
       font-size: 28px;
@@ -39,13 +46,21 @@
       letter-spacing: 2px;
       margin-bottom: 6px;
     }
-    .sakuga-title span { color: var(--neon-cyan); }
+
+    .sakuga-title span {
+      color: var(--neon-cyan);
+    }
+
     .sakuga-sub {
       color: var(--text-dim);
       font-size: 13px;
       margin-bottom: 28px;
     }
-    .sakuga-group { margin-bottom: 20px; }
+
+    .sakuga-group {
+      margin-bottom: 20px;
+    }
+
     .sakuga-group label {
       display: block;
       font-family: var(--font-hud);
@@ -54,6 +69,7 @@
       color: var(--neon-cyan);
       margin-bottom: 8px;
     }
+
     #errorMsg {
       color: var(--neon-pink);
       font-size: 13px;
@@ -63,6 +79,7 @@
     }
   </style>
 </head>
+
 <body>
 
   <div class="sakuga-wrapper">
@@ -70,7 +87,7 @@
       <div class="sakuga-tag">SYS.SECURE // V2.6</div>
       <h1 class="sakuga-title">FLAT<span>CREW</span></h1>
       <p class="sakuga-sub">Sakuga tactical authentication interface.</p>
-      
+
       <div id="errorMsg"></div>
 
       <form id="loginForm">
@@ -78,7 +95,7 @@
           <label>OPERATOR EMAIL</label>
           <input type="email" id="email" class="sakuga-input" value="sirajum@flatcrew.com" required>
         </div>
-        
+
         <div class="sakuga-group">
           <label>SECURITY KEY</label>
           <input type="password" id="password" class="sakuga-input" value="password123" required>
@@ -90,7 +107,8 @@
       </form>
 
       <div style="text-align: center; font-size: 13px; color: var(--text-dim); margin-top: 20px;">
-        No operator clearance? <a href="register.html" style="color: var(--neon-cyan); text-decoration: none; font-weight: 500;">Initialize Account</a>
+        No operator clearance? <a href="register.html"
+          style="color: var(--neon-cyan); text-decoration: none; font-weight: 500;">Initialize Account</a>
       </div>
     </div>
   </div>
@@ -99,4 +117,5 @@
   <script src="assets/js/fx.js"></script>
   <script src="assets/js/auth.js"></script>
 </body>
+
 </html>

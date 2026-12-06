@@ -23,5 +23,5 @@ In this phase, we established the full-stack community communication system and 
 - Voice note recording and playback pipeline.
 - Secure operator registration and automatic Sanctum token session generation.
 
-### Deferred Issue (Pending Fix in Future Sprint):
-- **Multipart Media File Uploads:** Direct file input selection (images/receipts via `chatMediaFile`) currently encounters payload or multipart binding mismatch during `FormData` submission to `POST /api/messages`. This will be addressed in a dedicated refactoring sprint.
+### Deferred Issue (Resolved in Case Study 13):
+- **Multipart Media File Uploads:** Direct file input selection (`chatMediaFile` / `#attachBtn`) and `FormData` error/MIME handling were resolved in [13-chat-media-upload-fix.md](13-chat-media-upload-fix.md).
