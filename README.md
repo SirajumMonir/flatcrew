@@ -86,14 +86,7 @@ Developed with ❤️ by Md Sirajum Monir Emon (Nir) as an advanced Web Engineer
 - [Case Study 04: Finance, Bazar Expenses & Automated Meal Rate Engine](./docs/04-finance-api.md)
 - [Case Study 05: Community Chat & Notice Board API](./docs/05-chat-api.md)
 - [Case Study 06: Sakuga VFX Frontend Architecture & Dashboard Core](./docs/06-frontend-hud.md)
-<<<<<<< HEAD
 - [Case Study 07: Daily Meal Toggle & Real-Time State Integration](./docs/07-frontend-meals.md)
-<<<<<<< HEAD
-=======
-- [Case Study 07: Daily Meal Toggle & Real-Time State Integration](./docs/07-frontend-meals.md)
-- [Case Study 08: Dynamic Finance Metrics & Summary API Integration](./docs/08-frontend-finance.md)
->>>>>>> dev
-=======
 - [Case Study 08: Dynamic Finance Metrics & Summary API Integration](./docs/08-frontend-finance.md)
 - [Case Study 09: Interactive Sidebar, Deposit Records & Bazar Expense Ledger](./docs/09-frontend-finance-ledger.md)
->>>>>>> dev
+- [Case Study 10: Community Chat Hub, Notice Board & Registration Interface](./docs/10-frontend-chat.md)

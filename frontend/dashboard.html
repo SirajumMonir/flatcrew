@@ -168,9 +168,40 @@
 
       <!-- VIEW 4: COMMUNITY CHAT -->
       <section id="view-chat" class="view-section">
-        <div class="sakuga-panel" style="padding: 24px;">
-          <h3 style="font-family: 'Orbitron', sans-serif; font-size: 16px; color: #00f0ff; margin-bottom: 8px;">COMMUNITY CHAT & NOTICE BOARD</h3>
-          <p style="color: var(--text-dim); font-size: 13px;">Real-time messaging & receipt attachments module coming in next phase.</p>
+        <div class="sakuga-panel" style="padding: 24px; display: flex; flex-direction: column; height: 580px; position: relative;">
+          <!-- Chat Header -->
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 1px solid rgba(0, 240, 255, 0.2); padding-bottom: 12px;">
+            <h3 style="font-family: 'Orbitron', sans-serif; font-size: 15px; color: var(--accent-cyan);">TACTICAL COMMS // NOTICE BOARD</h3>
+            <span style="font-family: 'Orbitron', sans-serif; font-size: 11px; color: var(--accent-amber);">LIVE SYNC: ACTIVE ⚡</span>
+          </div>
+
+          <!-- Quick Chips -->
+          <div style="display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap;">
+            <button type="button" class="sakuga-btn quick-chip" data-text="🛒 Bazar Done for today!" style="font-size: 10px; padding: 6px 12px;">🛒 Bazar Done</button>
+            <button type="button" class="sakuga-btn quick-chip" data-text="🍽️ Meal Off for Tonight." style="font-size: 10px; padding: 6px 12px;">🍽️ Meal Off</button>
+            <button type="button" class="sakuga-btn quick-chip" data-text="💰 Deposit Sent to Manager." style="font-size: 10px; padding: 6px 12px;">💰 Deposit Sent</button>
+            <button type="button" class="sakuga-btn quick-chip" data-text="🔥 Gas/Utility Issue in Flat!" style="font-size: 10px; padding: 6px 12px; border-color:var(--accent-crimson); color:var(--accent-crimson);">🔥 Utility Issue</button>
+          </div>
+
+          <!-- Messages Scrollable Feed -->
+          <div id="chatFeed" style="flex: 1; overflow-y: auto; background: rgba(3, 4, 7, 0.6); border: 1px solid rgba(0, 240, 255, 0.15); border-radius: 6px; padding: 16px; margin-bottom: 12px;">
+            <div style="text-align:center; color:var(--text-dim); padding:20px;">Synchronizing comms stream...</div>
+          </div>
+
+          <!-- Built-in GIF Picker Drawer (Hidden by default) -->
+          <div id="gifDrawer" style="display: none; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; background: #070b14; border: 1px solid var(--accent-cyan); padding: 12px; border-radius: 6px; margin-bottom: 12px;"></div>
+
+          <!-- Chat Input Form -->
+          <form id="chatForm" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+            <label id="fileLabel" style="cursor: pointer; background: rgba(0, 240, 255, 0.1); border: 1px solid var(--accent-cyan); padding: 10px 12px; border-radius: 4px; color: var(--accent-cyan); font-size: 12px; white-space: nowrap;" title="Upload Image, GIF or Audio">
+              📎 Media
+              <input type="file" id="chatMediaFile" accept="image/*,audio/*,.gif" style="display: none;">
+            </label>
+            <button type="button" id="gifToggleBtn" class="sakuga-btn" style="padding: 10px 12px; font-size: 11px;">👾 GIF</button>
+            <button type="button" id="voiceRecordBtn" class="sakuga-btn" style="padding: 10px 12px; font-size: 11px; background: rgba(255, 184, 0, 0.12); color: var(--accent-amber); border-color: var(--accent-amber);">🎙️ VOICE</button>
+            <input type="text" id="chatInput" class="sakuga-input" placeholder="Type message or paste GIF URL..." style="flex: 1; min-width: 180px; margin-bottom: 0;">
+            <button type="submit" class="sakuga-btn" style="padding: 10px 20px;">TRANSMIT ➤</button>
+          </form>
         </div>
       </section>
     </main>
@@ -180,10 +211,8 @@
   <script src="assets/js/api.js"></script>
   <script src="assets/js/fx.js"></script>
   <script src="assets/js/meals.js"></script>
-<<<<<<< HEAD
-=======
   <script src="assets/js/finance.js"></script>
->>>>>>> dev
+  <script src="assets/js/chat.js"></script> <!-- এই লাইনটি যুক্ত করতে হবে -->
   <script>
     document.addEventListener("DOMContentLoaded", () => {
       const token = localStorage.getItem("flatcrew_token");
@@ -196,14 +225,19 @@
 
       const todayStr = new Date().toISOString().split("T")[0];
       document.getElementById("mealDateBadge").textContent = `DATE: ${todayStr}`;
-      if (document.getElementById("depositDate")) document.getElementById("depositDate").value = todayStr;
-      if (document.getElementById("expenseDate")) document.getElementById("expenseDate").value = todayStr;
+      
+      // Flexible Date: Set default value to today, but allow user to change it freely
+      const depositDateInput = document.getElementById("depositDate");
+      const expenseDateInput = document.getElementById("expenseDate");
+      
+      if (depositDateInput && !depositDateInput.value) depositDateInput.value = todayStr;
+      if (expenseDateInput && !expenseDateInput.value) expenseDateInput.value = todayStr;
 
       if (user.name) {
         document.getElementById("welcomeUser").textContent = `Welcome back, Operator ${user.name} (Room: ${user.room_no || 'N/A'})`;
       }
 
-      // Sidebar Navigation Switcher
+      // Sidebar Navigation Switcher (SPA-style)
       const navLinks = document.querySelectorAll("#sidebarNav a");
       const sections = document.querySelectorAll(".view-section");
 
