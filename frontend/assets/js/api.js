@@ -1,5 +1,5 @@
 const LOCAL_API_BASE_URL = "http://127.0.0.1:8000/api";
-const PROD_API_BASE_URL = "https://flatcrew-api.onrender.com/api";
+const PROD_API_BASE_URL = "https://flatcrew.onrender.com/api";
 
 function resolveApiBaseUrl() {
   if (typeof window !== "undefined") {

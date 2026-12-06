@@ -1,7 +1,7 @@
 # Case Study 31: Zero-Cost Production Deployment Guide & Pre-Flight Config
 
 **Branches:** `dev`, `main`  
-**Status:** Production-Ready, Verified & Synced  
+**Status:** Production Backend Live (`https://flatcrew.onrender.com`), Frontend Wired & Synced  
 
 ---
 
@@ -15,7 +15,7 @@
 ## 2. Pre-Deployment Code Configurations Applied
 1. **Environment-Aware Frontend Resolver (`frontend/assets/js/api.js` & `chat.js`):**
    - Automatically targets `http://127.0.0.1:8000/api` on `localhost`, `127.0.0.1`, `[::1]`, or `file:` sessions.
-   - Uses `window.FLATCREW_API_URL` if injected, or falls back to `PROD_API_BASE_URL` (`https://flatcrew-api.onrender.com/api`) in production.
+   - Uses `window.FLATCREW_API_URL` if injected, or falls back to `PROD_API_BASE_URL` (`https://flatcrew.onrender.com/api`) in production.
    - Added `API_CONFIG.getOrigin()` and `API_CONFIG.resolveMediaUrl()` so uploaded chat images/audio resolve cleanly against the active backend origin, plus safe JSON/proxy error parsing.
 2. **Containerized Backend (`backend/Dockerfile`, `docker-entrypoint.sh`, `.dockerignore`):**
    - Built on `php:8.3-apache` matching `composer.json` (`php: ^8.3`) with `pdo_mysql`, `pdo_sqlite`, `mbstring`, `bcmath`, `gd`, `zip`, `opcache`, and Apache `mod_rewrite`.
@@ -64,7 +64,7 @@
 4. Deploy and verify `https://YOUR-RENDER-SERVICE.onrender.com/api/health` returns `200 OK`.
 
 ### Step 3: Deploy Frontend (`frontend/`) on Vercel
-1. Update `PROD_API_BASE_URL` in `frontend/assets/js/api.js` with your exact Render URL (e.g., `https://YOUR-RENDER-SERVICE.onrender.com/api`) and push to `main`.
+1. `PROD_API_BASE_URL` in `frontend/assets/js/api.js` is bound to `https://flatcrew.onrender.com/api`.
 2. On **Vercel**, import the GitHub repository with:
    - **Root Directory:** `frontend`
    - **Framework Preset:** `Other` (static site)
