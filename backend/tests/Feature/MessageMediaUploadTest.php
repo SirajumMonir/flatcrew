@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\Flat;
+use App\Models\Message;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -94,5 +96,72 @@ class MessageMediaUploadTest extends TestCase
 
         $invalidFileResponse->assertStatus(422)
             ->assertJsonValidationErrors(['media']);
+    }
+
+    public function test_users_can_edit_delete_own_messages_pin_react_and_record_seen_by(): void
+    {
+        $flatA = Flat::factory()->create();
+        $flatB = Flat::factory()->create();
+
+        $alice = User::factory()->create(['flat_id' => $flatA->id, 'role' => 'manager', 'name' => 'Alice']);
+        $bob = User::factory()->create(['flat_id' => $flatA->id, 'role' => 'member', 'name' => 'Bob']);
+        $charlie = User::factory()->create(['flat_id' => $flatB->id, 'role' => 'member', 'name' => 'Charlie']);
+
+        // 1. Bob sends a message
+        Sanctum::actingAs($bob);
+        $createRes = $this->postJson('/api/messages', ['body' => 'Bazar done tonight'])
+            ->assertCreated();
+        $msgId = $createRes->json('chat_message.id');
+
+        // 2. Owner Bob edits his own message -> sets edited_at
+        $this->patchJson("/api/messages/{$msgId}", ['body' => 'Bazar done for today!'])
+            ->assertOk()
+            ->assertJsonPath('chat_message.body', 'Bazar done for today!');
+        $this->assertNotNull(Message::find($msgId)->edited_at);
+
+        // 3. Alice (same flat, non-owner) cannot edit or delete Bob's message
+        Sanctum::actingAs($alice);
+        $this->patchJson("/api/messages/{$msgId}", ['body' => 'Tampered'])->assertForbidden();
+        $this->deleteJson("/api/messages/{$msgId}")->assertForbidden();
+
+        // 4. Bob (flat member) can pin/unpin, Alice can react, and Alice marks message as read
+        Sanctum::actingAs($bob);
+        $this->patchJson("/api/messages/{$msgId}/pin")
+            ->assertOk()
+            ->assertJsonPath('chat_message.is_pinned', true);
+
+        Sanctum::actingAs($alice);
+        $this->postJson("/api/messages/{$msgId}/reactions", ['emoji' => '👍'])
+            ->assertOk()
+            ->assertJsonPath('action', 'added')
+            ->assertJsonPath('chat_message.reaction_summary.0.emoji', '👍')
+            ->assertJsonPath('chat_message.reaction_summary.0.count', 1);
+
+        $this->getJson('/api/messages?mark_read=1')
+            ->assertOk()
+            ->assertJsonPath('messages.data.0.seen_by.0.name', 'Alice');
+
+        // Toggle same reaction off
+        $this->postJson("/api/messages/{$msgId}/reactions", ['emoji' => '👍'])
+            ->assertOk()
+            ->assertJsonPath('action', 'removed')
+            ->assertJsonCount(0, 'chat_message.reaction_summary');
+
+        // 5. Charlie in Flat B is strictly isolated (403 on edit, delete, pin, react, and 0 marked on read)
+        Sanctum::actingAs($charlie);
+        $this->patchJson("/api/messages/{$msgId}", ['body' => 'Cross-flat'])->assertForbidden();
+        $this->deleteJson("/api/messages/{$msgId}")->assertForbidden();
+        $this->patchJson("/api/messages/{$msgId}/pin")->assertForbidden();
+        $this->postJson("/api/messages/{$msgId}/reactions", ['emoji' => '👍'])->assertForbidden();
+        $this->postJson('/api/messages/read', ['message_ids' => [$msgId]])
+            ->assertOk()
+            ->assertJsonPath('marked_count', 0);
+
+        // 6. Owner Bob deletes his own message
+        Sanctum::actingAs($bob);
+        $this->deleteJson("/api/messages/{$msgId}")
+            ->assertOk()
+            ->assertJsonPath('deleted_id', $msgId);
+        $this->assertNull(Message::find($msgId));
     }
 }

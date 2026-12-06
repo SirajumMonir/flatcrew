@@ -302,9 +302,14 @@
       <section id="view-finance" class="view-section">
         <!-- Finance Cycle Filter & Quick Telemetry -->
         <div class="sakuga-panel" style="padding: 18px 24px; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;">
-          <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
-            <label for="financeMonthInput" style="font-family: 'Orbitron', sans-serif; font-size: 11px; font-weight: 800; color: var(--sk-ink);">BILLING CYCLE</label>
-            <input type="month" id="financeMonthInput" class="sakuga-input" style="width: auto; padding: 8px 12px;">
+          <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+            <span style="font-family: 'Orbitron', sans-serif; font-size: 11px; font-weight: 800; color: var(--sk-ink);">BILLING CYCLE</span>
+            <input type="date" id="financeStartDate" aria-label="Billing Cycle Start Date" class="sakuga-input" style="width: auto; padding: 7px 10px; font-size: 12px;">
+            <span style="font-family: 'Orbitron', sans-serif; font-size: 10px; font-weight: 700; color: var(--sk-ink-dim);">TO</span>
+            <input type="date" id="financeEndDate" aria-label="Billing Cycle End Date" class="sakuga-input" style="width: auto; padding: 7px 10px; font-size: 12px;">
+            <input type="month" id="financeMonthInput" aria-label="Quick Month Preset" title="Quick month preset" class="sakuga-input" style="width: auto; padding: 7px 10px; font-size: 12px;">
+            <button type="button" id="financeCycleApplyBtn" class="sakuga-btn sakuga-btn--ghost sakuga-btn--sm">APPLY</button>
+            <span id="financeCycleBadge" style="font-family: 'Orbitron', sans-serif; font-size: 10px; font-weight: 800; color: var(--sk-pri); padding: 4px 8px; border: 1.5px solid var(--sk-ink); background: var(--sk-surface-alt);">--</span>
           </div>
           <div style="display: flex; gap: 16px; flex-wrap: wrap; font-family: 'Orbitron', sans-serif; font-size: 11px;">
             <span>MEALS: <strong id="financeTotalMeals" style="color: var(--sk-pri);">0.00</strong></span>
@@ -448,7 +453,7 @@
                 <div id="billMaidVal" style="font-family: 'Orbitron', sans-serif; font-size: 13px; font-weight: 800; color: var(--sk-ink); margin-top: 4px;">0.00 ৳</div>
               </div>
               <div style="padding: 10px; border: 2px solid var(--sk-ink); background: var(--sk-surface-alt);">
-                <div style="font-family: 'Orbitron', sans-serif; font-size: 9px; color: var(--sk-ink-dim);">OTHER FIXED</div>
+                <div style="font-family: 'Orbitron', sans-serif; font-size: 9px; color: var(--sk-ink-dim);">OTHER FIXED <span id="billOtherNoteBadge" style="color: var(--sk-pri);"></span></div>
                 <div id="billOtherVal" style="font-family: 'Orbitron', sans-serif; font-size: 13px; font-weight: 800; color: var(--sk-ink); margin-top: 4px;">0.00 ৳</div>
               </div>
             </div>
@@ -473,9 +478,15 @@
                     <input type="number" step="0.01" min="0" id="billMaidInput" class="sakuga-input" value="0" required>
                   </div>
                 </div>
-                <div style="margin-bottom: 14px;">
-                  <label for="billOtherInput" style="display:block; font-size:10px; font-family:'Orbitron', sans-serif; color:var(--sk-ink-dim); margin-bottom:4px;">OTHER FIXED (BDT)</label>
-                  <input type="number" step="0.01" min="0" id="billOtherInput" class="sakuga-input" value="0" required>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px;">
+                  <div>
+                    <label for="billOtherInput" style="display:block; font-size:10px; font-family:'Orbitron', sans-serif; color:var(--sk-ink-dim); margin-bottom:4px;">OTHER FIXED (OPTIONAL, BDT)</label>
+                    <input type="number" step="0.01" min="0" id="billOtherInput" class="sakuga-input" placeholder="0.00 (Optional)">
+                  </div>
+                  <div>
+                    <label for="billOtherNoteInput" style="display:block; font-size:10px; font-family:'Orbitron', sans-serif; color:var(--sk-ink-dim); margin-bottom:4px;">OTHER NOTE (OPTIONAL)</label>
+                    <input type="text" maxlength="120" id="billOtherNoteInput" class="sakuga-input" placeholder="e.g. Water, Trash, Filter">
+                  </div>
                 </div>
                 <button type="submit" class="sakuga-btn sakuga-btn--danger" style="width:100%;">UPDATE UTILITY BILLS</button>
               </form>
@@ -607,6 +618,9 @@
           const chatFeed = document.getElementById("chatFeed");
           if (chatFeed) {
             chatFeed.scrollTo({ top: chatFeed.scrollHeight, behavior: "smooth" });
+          }
+          if (typeof ChatManager !== "undefined" && typeof ChatManager.onViewActivated === "function") {
+            ChatManager.onViewActivated();
           }
         }
       }

@@ -1,6 +1,25 @@
-/* Finance, Utility Bills & Settlement Ledger API Integration Module */
+/* Finance, Flexible Billing Cycle, Utility Bills & Settlement Ledger API Integration Module */
 const FinanceManager = {
   eventsBound: false,
+
+  formatLocalDate(dateObj) {
+    const year = dateObj.getFullYear();
+    const month = String(dateObj.getMonth() + 1).padStart(2, "0");
+    const day = String(dateObj.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  },
+
+  getMonthBounds(monthYear) {
+    const [yStr, mStr] = String(monthYear || "").split("-");
+    const year = Number(yStr) || new Date().getFullYear();
+    const monthIdx = (Number(mStr) || (new Date().getMonth() + 1)) - 1;
+    const start = new Date(year, monthIdx, 1);
+    const end = new Date(year, monthIdx + 1, 0);
+    return {
+      startDate: this.formatLocalDate(start),
+      endDate: this.formatLocalDate(end)
+    };
+  },
 
   getCurrentMonth() {
     const input = document.getElementById("financeMonthInput");
@@ -12,18 +31,47 @@ const FinanceManager = {
   },
 
   getTodayDate() {
-    const now = new Date();
-    const year = now.getFullYear();
-    const month = String(now.getMonth() + 1).padStart(2, "0");
-    const day = String(now.getDate()).padStart(2, "0");
-    return `${year}-${month}-${day}`;
+    return this.formatLocalDate(new Date());
+  },
+
+  getBillingCycle() {
+    const startInput = document.getElementById("financeStartDate");
+    const endInput = document.getElementById("financeEndDate");
+    const fallbackBounds = this.getMonthBounds(this.getCurrentMonth());
+
+    let startDate = startInput && startInput.value ? startInput.value : fallbackBounds.startDate;
+    let endDate = endInput && endInput.value ? endInput.value : fallbackBounds.endDate;
+
+    if (startDate > endDate) {
+      [startDate, endDate] = [endDate, startDate];
+      if (startInput) startInput.value = startDate;
+      if (endInput) endInput.value = endDate;
+    }
+
+    const cycleLabel = `${startDate} → ${endDate}`;
+    const badge = document.getElementById("financeCycleBadge");
+    if (badge) {
+      badge.textContent = cycleLabel;
+    }
+
+    const queryString = `start_date=${encodeURIComponent(startDate)}&end_date=${encodeURIComponent(endDate)}`;
+    return { startDate, endDate, cycleLabel, queryString };
   },
 
   async init() {
     const monthInput = document.getElementById("financeMonthInput");
+    const currentMonth = this.getCurrentMonth();
     if (monthInput && !monthInput.value) {
-      monthInput.value = this.getCurrentMonth();
+      monthInput.value = currentMonth;
     }
+
+    const bounds = this.getMonthBounds(currentMonth);
+    const startInput = document.getElementById("financeStartDate");
+    const endInput = document.getElementById("financeEndDate");
+    if (startInput && !startInput.value) startInput.value = bounds.startDate;
+    if (endInput && !endInput.value) endInput.value = bounds.endDate;
+
+    this.getBillingCycle();
     this.bindEvents();
     await Promise.all([
       this.fetchDepositMembers(),
@@ -32,6 +80,7 @@ const FinanceManager = {
   },
 
   async refreshAll() {
+    this.getBillingCycle();
     await Promise.all([
       this.fetchFinanceSummary(),
       this.fetchDeposits(),
@@ -68,12 +117,17 @@ const FinanceManager = {
   },
 
   async fetchFinanceSummary() {
-    const month = this.getCurrentMonth();
+    const cycle = this.getBillingCycle();
     try {
-      const res = await API_CONFIG.request(`/finance/summary?month_year=${encodeURIComponent(month)}`, "GET");
+      const res = await API_CONFIG.request(`/finance/summary?${cycle.queryString}`, "GET");
       const overview = res.overview || res.data?.overview || res;
       const members = Array.isArray(res.members) ? res.members : (res.data?.members || []);
       const currentUser = JSON.parse(localStorage.getItem("flatcrew_user") || "{}");
+
+      const badge = document.getElementById("financeCycleBadge");
+      if (badge && res.cycle_label) {
+        badge.textContent = res.cycle_label;
+      }
 
       const mealRateEl = document.getElementById("mealRate");
       if (mealRateEl && overview.meal_rate !== undefined) {
@@ -190,13 +244,13 @@ const FinanceManager = {
     const tbody = document.getElementById("depositsTableBody");
     if (!tbody) return;
 
-    const month = this.getCurrentMonth();
+    const cycle = this.getBillingCycle();
     try {
-      const res = await API_CONFIG.request(`/deposits?month_year=${encodeURIComponent(month)}`, "GET");
+      const res = await API_CONFIG.request(`/deposits?${cycle.queryString}`, "GET");
       const list = res.deposits || res.data || [];
 
       if (!Array.isArray(list) || list.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="4" style="padding:12px; color:var(--sk-ink-dim);">No deposit records found for ${this.escapeHtml(month)}.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="4" style="padding:12px; color:var(--sk-ink-dim);">No deposit records found for ${this.escapeHtml(cycle.cycleLabel)}.</td></tr>`;
         return;
       }
 
@@ -217,7 +271,7 @@ const FinanceManager = {
     const tbody = document.getElementById("expensesTableBody");
     if (!tbody) return;
 
-    const month = this.getCurrentMonth();
+    const cycle = this.getBillingCycle();
     const categoryLabels = {
       bazar: "BAZAR",
       utility_market: "UTILITY",
@@ -225,11 +279,11 @@ const FinanceManager = {
     };
 
     try {
-      const res = await API_CONFIG.request(`/expenses?month_year=${encodeURIComponent(month)}`, "GET");
+      const res = await API_CONFIG.request(`/expenses?${cycle.queryString}`, "GET");
       const list = res.expenses || res.data || [];
 
       if (!Array.isArray(list) || list.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" style="padding:12px; color:var(--sk-ink-dim);">No expenses recorded for ${this.escapeHtml(month)}.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="5" style="padding:12px; color:var(--sk-ink-dim);">No expenses recorded for ${this.escapeHtml(cycle.cycleLabel)}.</td></tr>`;
         return;
       }
 
@@ -252,9 +306,9 @@ const FinanceManager = {
   },
 
   async fetchMonthlyBills() {
-    const month = this.getCurrentMonth();
+    const cycle = this.getBillingCycle();
     try {
-      const res = await API_CONFIG.request(`/bills?month_year=${encodeURIComponent(month)}`, "GET");
+      const res = await API_CONFIG.request(`/bills?${cycle.queryString}`, "GET");
       const bills = res.bills || res.data || {};
 
       const elec = Number(bills.electricity_bill || 0);
@@ -262,6 +316,7 @@ const FinanceManager = {
       const wifi = Number(bills.wifi_bill || 0);
       const maid = Number(bills.maid_bill || 0);
       const other = Number(bills.other_fixed || 0);
+      const otherNote = bills.other_note ? String(bills.other_note).trim() : "";
       const total = elec + gas + wifi + maid + other;
 
       const setText = (id, val) => {
@@ -280,11 +335,25 @@ const FinanceManager = {
       setText("billOtherVal", other);
       setText("billTotalVal", total);
 
+      const noteBadge = document.getElementById("billOtherNoteBadge");
+      if (noteBadge) {
+        noteBadge.textContent = otherNote ? `(${otherNote})` : "";
+      }
+
       setInput("billElectricityInput", elec);
       setInput("billGasInput", gas);
       setInput("billWifiInput", wifi);
       setInput("billMaidInput", maid);
-      setInput("billOtherInput", other);
+
+      const otherInput = document.getElementById("billOtherInput");
+      if (otherInput) {
+        otherInput.value = other > 0 ? other.toFixed(2) : "";
+      }
+
+      const otherNoteInput = document.getElementById("billOtherNoteInput");
+      if (otherNoteInput) {
+        otherNoteInput.value = otherNote;
+      }
     } catch (err) {
       console.error("Failed to fetch monthly bills:", err);
     }
@@ -313,8 +382,28 @@ const FinanceManager = {
     this.eventsBound = true;
 
     const monthInput = document.getElementById("financeMonthInput");
+    const startInput = document.getElementById("financeStartDate");
+    const endInput = document.getElementById("financeEndDate");
+    const applyBtn = document.getElementById("financeCycleApplyBtn");
+
     if (monthInput) {
-      monthInput.addEventListener("change", () => this.refreshAll());
+      monthInput.addEventListener("change", () => {
+        if (!monthInput.value) return;
+        const bounds = this.getMonthBounds(monthInput.value);
+        if (startInput) startInput.value = bounds.startDate;
+        if (endInput) endInput.value = bounds.endDate;
+        this.refreshAll();
+      });
+    }
+
+    if (startInput) {
+      startInput.addEventListener("change", () => this.refreshAll());
+    }
+    if (endInput) {
+      endInput.addEventListener("change", () => this.refreshAll());
+    }
+    if (applyBtn) {
+      applyBtn.addEventListener("click", () => this.refreshAll());
     }
 
     const depositForm = document.getElementById("depositForm");
@@ -381,20 +470,25 @@ const FinanceManager = {
     if (billsForm) {
       billsForm.addEventListener("submit", async (e) => {
         e.preventDefault();
-        const month_year = this.getCurrentMonth();
+        const cycle = this.getBillingCycle();
+        const rawOther = document.getElementById("billOtherInput")?.value?.trim() ?? "";
+        const otherNote = document.getElementById("billOtherNoteInput")?.value?.trim() ?? "";
+
         const payload = {
-          month_year,
+          start_date: cycle.startDate,
+          end_date: cycle.endDate,
           electricity_bill: parseFloat(document.getElementById("billElectricityInput").value || 0),
           gas_bill: parseFloat(document.getElementById("billGasInput").value || 0),
           wifi_bill: parseFloat(document.getElementById("billWifiInput").value || 0),
           maid_bill: parseFloat(document.getElementById("billMaidInput").value || 0),
-          other_fixed: parseFloat(document.getElementById("billOtherInput").value || 0)
+          other_fixed: rawOther === "" ? null : parseFloat(rawOther),
+          other_note: otherNote || null
         };
 
         try {
           await API_CONFIG.request("/bills", "PUT", payload);
           await this.refreshAll();
-          this.notify(`Utility bills updated for ${month_year}!`, "success");
+          this.notify(`Utility bills updated for ${cycle.cycleLabel}!`, "success");
         } catch (err) {
           console.error("Utility Bills Error:", err?.data || err);
           this.notify(this.extractError(err, "Failed to update utility bills. Manager clearance required."), "error");

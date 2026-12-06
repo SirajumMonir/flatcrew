@@ -107,4 +107,5 @@ This milestone resolved all remaining high-priority functional, security, and UI
 - [24-overview-matrix-roster-and-fixed-scroll-layout.md](24-overview-matrix-roster-and-fixed-scroll-layout.md) — Overview Roster/Settlement promotion, two-tier Meal Matrix & fixed internal scroll layout
 - [25-ui-component-clean-separation.md](25-ui-component-clean-separation.md) — Clean UI separation centralizing Matrix Roster & Financial Settlement exclusively on Overview
 - [26-date-fix-backdated-meals-and-config-removal.md](26-date-fix-backdated-meals-and-config-removal.md) — Local timezone/date fix, Manager back-dated meal control & Mess Config removal
+- [27-flexible-billing-cycle-optional-utilities-and-advanced-chat.md](27-flexible-billing-cycle-optional-utilities-and-advanced-chat.md) — Flexible Finance billing cycle, optional utility inputs & advanced Community Chat (edit/delete, pin, seen-by, reactions)
 

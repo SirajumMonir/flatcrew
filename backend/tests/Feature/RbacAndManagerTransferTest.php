@@ -47,16 +47,17 @@ class RbacAndManagerTransferTest extends TestCase
             'month_year' => '2026-12',
             'wifi_bill' => 1000,
         ])->assertForbidden();
-        $this->patchJson("/api/messages/{$msg->id}/pin")->assertForbidden();
         $this->putJson('/api/manager/transfer', ['new_manager_id' => $member->id])->assertForbidden();
 
-        // Allowed read, meal request, and community chat actions
+        // Allowed read, meal request, and community chat actions (including same-flat pin/unpin)
         $this->getJson('/api/deposits')->assertOk();
         $this->getJson('/api/expenses')->assertOk();
         $this->getJson('/api/bills')->assertOk();
         $this->getJson('/api/finance/summary')->assertOk();
         $this->getJson('/api/members')->assertOk();
         $this->getJson('/api/messages')->assertOk();
+        $this->patchJson("/api/messages/{$msg->id}/pin")->assertOk()->assertJsonPath('chat_message.is_pinned', true);
+        $this->patchJson("/api/messages/{$msg->id}/pin")->assertOk()->assertJsonPath('chat_message.is_pinned', false);
         $this->postJson('/api/messages', ['body' => 'Hello flatmates!'])->assertCreated();
     }
 

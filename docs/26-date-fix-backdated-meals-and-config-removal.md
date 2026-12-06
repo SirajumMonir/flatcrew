@@ -29,3 +29,4 @@
 - **Frontend Audits:** `ZERO_UTC_AND_CONFIG_REFS`, `ZERO_DUPLICATE_IDS`, `ZERO_NATIVE_DIALOGS`, and `ALL_JS_SYNTAX_OK`.
 - **API Routes (`php artisan route:list --path=api`):** Confirmed 22 active routes (`GET/PUT /api/settings` removed).
 - **Automated Test Suite (`php artisan test`):** **17 passed (175 assertions)**, covering exact local `YYYY-MM-DD` persistence, 5-day back-dated manager meal updates (`2026-12-02`), cross-flat `403` isolation, and zero cutoff blocking.
+

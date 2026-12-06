@@ -16,12 +16,14 @@ class Message extends Model
         'media_url',
         'media_type',
         'is_pinned',
+        'edited_at',
     ];
 
     protected function casts(): array
     {
         return [
             'is_pinned' => 'boolean',
+            'edited_at' => 'datetime',
         ];
     }
 
@@ -33,5 +35,15 @@ class Message extends Model
     public function user()
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function reads()
+    {
+        return $this->hasMany(MessageRead::class);
+    }
+
+    public function reactions()
+    {
+        return $this->hasMany(MessageReaction::class);
     }
 }

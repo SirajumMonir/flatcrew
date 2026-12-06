@@ -30,6 +30,11 @@ Route::middleware(['auth:sanctum', 'flat'])->group(function () {
     // Community Chat & Notice Board Routes (Scoped to flat_id)
     Route::get('/messages', [MessageController::class, 'index']);
     Route::post('/messages', [MessageController::class, 'store']);
+    Route::post('/messages/read', [MessageController::class, 'markRead']);
+    Route::patch('/messages/{message}', [MessageController::class, 'update']);
+    Route::delete('/messages/{message}', [MessageController::class, 'destroy']);
+    Route::patch('/messages/{message}/pin', [MessageController::class, 'togglePin']);
+    Route::post('/messages/{message}/reactions', [MessageController::class, 'toggleReaction']);
 
     // Manager-Only Administrative Routes (Scoped to flat_id)
     Route::middleware('manager')->group(function () {
@@ -39,7 +44,6 @@ Route::middleware(['auth:sanctum', 'flat'])->group(function () {
         Route::post('/deposits', [FinanceController::class, 'storeDeposit']);
         Route::post('/expenses', [FinanceController::class, 'storeExpense']);
         Route::put('/bills', [FinanceController::class, 'updateMonthlyBills']);
-        Route::patch('/messages/{message}/pin', [MessageController::class, 'togglePin']);
         Route::put('/manager/transfer', [AuthController::class, 'transferManager']);
     });
 });

@@ -13,21 +13,77 @@ use Illuminate\Http\Request;
 
 class FinanceController extends Controller
 {
-    // 1. Get all deposits for current flat (filterable by month_year e.g. '2026-12')
+    /**
+     * Resolve billing cycle window from either start_date + end_date or legacy month_year.
+     */
+    private function resolveBillingCycle(Request $request): array
+    {
+        $request->validate([
+            'month_year' => 'nullable|string|max:40',
+            'start_date' => 'nullable|date',
+            'end_date' => 'nullable|date|after_or_equal:start_date',
+        ]);
+
+        $startInput = $request->input('start_date');
+        $endInput = $request->input('end_date');
+        $monthYearInput = trim((string) $request->input('month_year', ''));
+
+        if ($startInput || $endInput) {
+            $start = Carbon::parse($startInput ?: $endInput)->startOfDay();
+            $end = Carbon::parse($endInput ?: $startInput)->startOfDay();
+        } elseif ($monthYearInput !== '' && str_contains($monthYearInput, '..')) {
+            [$rawStart, $rawEnd] = array_pad(explode('..', $monthYearInput, 2), 2, '');
+            $start = Carbon::parse(trim($rawStart) ?: Carbon::now()->startOfMonth()->toDateString())->startOfDay();
+            $end = Carbon::parse(trim($rawEnd) ?: $start->toDateString())->startOfDay();
+        } elseif ($monthYearInput !== '' && preg_match('/^\d{4}-\d{2}$/', $monthYearInput)) {
+            $start = Carbon::createFromFormat('Y-m', $monthYearInput)->startOfMonth();
+            $end = $start->copy()->endOfMonth()->startOfDay();
+        } else {
+            $now = Carbon::now();
+            $start = $now->copy()->startOfMonth();
+            $end = $now->copy()->endOfMonth()->startOfDay();
+        }
+
+        if ($end->lt($start)) {
+            [$start, $end] = [$end, $start];
+        }
+
+        $startDate = $start->format('Y-m-d');
+        $endDate = $end->format('Y-m-d');
+
+        $isFullCalendarMonth = $start->copy()->startOfMonth()->format('Y-m-d') === $startDate
+            && $start->copy()->endOfMonth()->format('Y-m-d') === $endDate;
+
+        $cycleKey = $isFullCalendarMonth ? $start->format('Y-m') : "{$startDate}..{$endDate}";
+        $cycleLabel = $isFullCalendarMonth ? $cycleKey : "{$startDate} → {$endDate}";
+
+        return [
+            'month_year' => $cycleKey,
+            'start_date' => $startDate,
+            'end_date' => $endDate,
+            'cycle_label' => $cycleLabel,
+        ];
+    }
+
+    // 1. Get all deposits for current flat (filterable by date range or month_year)
     public function getDeposits(Request $request)
     {
         $flatId = $request->user()->flat_id;
-        $monthYear = $request->query('month_year', Carbon::now()->format('Y-m'));
+        $cycle = $this->resolveBillingCycle($request);
 
         $deposits = Deposit::with('user:id,name,room_no')
             ->where('flat_id', $flatId)
-            ->where('date', 'like', $monthYear . '%')
+            ->whereDate('date', '>=', $cycle['start_date'])
+            ->whereDate('date', '<=', $cycle['end_date'])
             ->orderBy('date', 'desc')
             ->get();
 
         return response()->json([
             'status' => 'success',
-            'month_year' => $monthYear,
+            'month_year' => $cycle['month_year'],
+            'start_date' => $cycle['start_date'],
+            'end_date' => $cycle['end_date'],
+            'cycle_label' => $cycle['cycle_label'],
             'total_deposit' => (float) $deposits->sum('amount'),
             'deposits' => $deposits,
         ]);
@@ -64,7 +120,7 @@ class FinanceController extends Controller
             'user_id' => $validated['user_id'],
             'amount' => $validated['amount'],
             'payment_method' => $validated['payment_method'] ?? 'Cash',
-            'date' => $validated['date'],
+            'date' => Carbon::parse($validated['date'])->format('Y-m-d'),
         ]);
 
         return response()->json([
@@ -78,17 +134,21 @@ class FinanceController extends Controller
     public function getExpenses(Request $request)
     {
         $flatId = $request->user()->flat_id;
-        $monthYear = $request->query('month_year', Carbon::now()->format('Y-m'));
+        $cycle = $this->resolveBillingCycle($request);
 
         $expenses = BazarExpense::with('user:id,name,room_no')
             ->where('flat_id', $flatId)
-            ->where('date', 'like', $monthYear . '%')
+            ->whereDate('date', '>=', $cycle['start_date'])
+            ->whereDate('date', '<=', $cycle['end_date'])
             ->orderBy('date', 'desc')
             ->get();
 
         return response()->json([
             'status' => 'success',
-            'month_year' => $monthYear,
+            'month_year' => $cycle['month_year'],
+            'start_date' => $cycle['start_date'],
+            'end_date' => $cycle['end_date'],
+            'cycle_label' => $cycle['cycle_label'],
             'total_bazar' => (float) $expenses->where('category', 'bazar')->sum('amount'),
             'total_utility_market' => (float) $expenses->where('category', '!=', 'bazar')->sum('amount'),
             'expenses' => $expenses,
@@ -126,7 +186,7 @@ class FinanceController extends Controller
             'amount' => $validated['amount'],
             'category' => $validated['category'],
             'receipt_image' => $receiptPath,
-            'date' => $validated['date'],
+            'date' => Carbon::parse($validated['date'])->format('Y-m-d'),
         ]);
 
         return response()->json([
@@ -136,28 +196,41 @@ class FinanceController extends Controller
         ], 201);
     }
 
-    // 5. Get or update monthly fixed bills for current flat
+    // 5. Get or update monthly/cycle fixed bills for current flat
     public function getMonthlyBills(Request $request)
     {
         $flatId = $request->user()->flat_id;
-        $monthYear = $request->query('month_year', Carbon::now()->format('Y-m'));
+        $cycle = $this->resolveBillingCycle($request);
 
         $bills = MonthlyBill::firstOrCreate(
             [
                 'flat_id' => $flatId,
-                'month_year' => $monthYear,
+                'month_year' => $cycle['month_year'],
             ],
             [
+                'start_date' => $cycle['start_date'],
+                'end_date' => $cycle['end_date'],
                 'electricity_bill' => 0,
                 'gas_bill' => 0,
                 'wifi_bill' => 0,
                 'maid_bill' => 0,
                 'other_fixed' => 0,
+                'other_note' => null,
             ]
         );
 
+        if (!$bills->start_date || !$bills->end_date) {
+            $bills->start_date = $cycle['start_date'];
+            $bills->end_date = $cycle['end_date'];
+            $bills->save();
+        }
+
         return response()->json([
             'status' => 'success',
+            'month_year' => $cycle['month_year'],
+            'start_date' => $cycle['start_date'],
+            'end_date' => $cycle['end_date'],
+            'cycle_label' => $cycle['cycle_label'],
             'bills' => $bills,
         ]);
     }
@@ -173,34 +246,60 @@ class FinanceController extends Controller
         }
 
         $validated = $request->validate([
-            'month_year' => 'required|string|size:7', // e.g., '2026-12'
-            'electricity_bill' => 'sometimes|numeric|min:0',
-            'gas_bill' => 'sometimes|numeric|min:0',
-            'wifi_bill' => 'sometimes|numeric|min:0',
-            'maid_bill' => 'sometimes|numeric|min:0',
-            'other_fixed' => 'sometimes|numeric|min:0',
+            'month_year' => 'nullable|string|max:40',
+            'start_date' => 'nullable|date',
+            'end_date' => 'nullable|date|after_or_equal:start_date',
+            'electricity_bill' => 'nullable|numeric|min:0',
+            'gas_bill' => 'nullable|numeric|min:0',
+            'wifi_bill' => 'nullable|numeric|min:0',
+            'maid_bill' => 'nullable|numeric|min:0',
+            'other_fixed' => 'nullable|numeric|min:0',
+            'other_note' => 'nullable|string|max:120',
         ]);
+
+        $cycle = $this->resolveBillingCycle($request);
+
+        $attributes = [
+            'flat_id' => $manager->flat_id,
+            'start_date' => $cycle['start_date'],
+            'end_date' => $cycle['end_date'],
+        ];
+
+        foreach (['electricity_bill', 'gas_bill', 'wifi_bill', 'maid_bill', 'other_fixed'] as $field) {
+            if (array_key_exists($field, $validated)) {
+                $attributes[$field] = $validated[$field] === null ? 0 : (float) $validated[$field];
+            }
+        }
+
+        if (array_key_exists('other_note', $validated)) {
+            $trimmedNote = trim((string) ($validated['other_note'] ?? ''));
+            $attributes['other_note'] = $trimmedNote !== '' ? $trimmedNote : null;
+        }
 
         $bills = MonthlyBill::updateOrCreate(
             [
                 'flat_id' => $manager->flat_id,
-                'month_year' => $validated['month_year'],
+                'month_year' => $cycle['month_year'],
             ],
-            array_merge($validated, ['flat_id' => $manager->flat_id])
+            $attributes
         );
 
         return response()->json([
             'status' => 'success',
-            'message' => 'Monthly fixed bills updated successfully',
-            'bills' => $bills,
+            'message' => 'Utility bills updated successfully',
+            'month_year' => $cycle['month_year'],
+            'start_date' => $cycle['start_date'],
+            'end_date' => $cycle['end_date'],
+            'cycle_label' => $cycle['cycle_label'],
+            'bills' => $bills->fresh(),
         ]);
     }
 
-    // 6. Automated Monthly Finance Summary & Meal Rate Engine scoped to current flat
+    // 6. Automated Finance Summary & Meal Rate Engine scoped to current flat & flexible billing cycle
     public function getMonthlySummary(Request $request)
     {
         $flatId = $request->user()->flat_id;
-        $monthYear = $request->query('month_year', Carbon::now()->format('Y-m'));
+        $cycle = $this->resolveBillingCycle($request);
         $breakfastWeight = 1.00;
         $hasBreakfast = true;
 
@@ -210,17 +309,19 @@ class FinanceController extends Controller
         $memberCount = $activeMembers->count();
 
         $totalBazarCost = (float) BazarExpense::where('flat_id', $flatId)
-            ->where('date', 'like', $monthYear . '%')
+            ->whereDate('date', '>=', $cycle['start_date'])
+            ->whereDate('date', '<=', $cycle['end_date'])
             ->where('category', 'bazar')
             ->sum('amount');
 
         $sharedMarketCost = (float) BazarExpense::where('flat_id', $flatId)
-            ->where('date', 'like', $monthYear . '%')
+            ->whereDate('date', '>=', $cycle['start_date'])
+            ->whereDate('date', '<=', $cycle['end_date'])
             ->where('category', '!=', 'bazar')
             ->sum('amount');
 
         $bills = MonthlyBill::where('flat_id', $flatId)
-            ->where('month_year', $monthYear)
+            ->where('month_year', $cycle['month_year'])
             ->first();
         $totalFixedUtilities = $bills
             ? (float) ($bills->electricity_bill + $bills->gas_bill + $bills->wifi_bill + $bills->maid_bill + $bills->other_fixed)
@@ -232,7 +333,8 @@ class FinanceController extends Controller
             : 0.00;
 
         $allMeals = Meal::where('flat_id', $flatId)
-            ->where('date', 'like', $monthYear . '%')
+            ->whereDate('date', '>=', $cycle['start_date'])
+            ->whereDate('date', '<=', $cycle['end_date'])
             ->get()
             ->groupBy('user_id');
 
@@ -263,7 +365,8 @@ class FinanceController extends Controller
         $mealRate = $totalMessMeals > 0 ? round($totalBazarCost / $totalMessMeals, 2) : 0.00;
 
         $depositsByUser = Deposit::where('flat_id', $flatId)
-            ->where('date', 'like', $monthYear . '%')
+            ->whereDate('date', '>=', $cycle['start_date'])
+            ->whereDate('date', '<=', $cycle['end_date'])
             ->selectRaw('user_id, SUM(amount) as total')
             ->groupBy('user_id')
             ->pluck('total', 'user_id');
@@ -307,7 +410,10 @@ class FinanceController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'month_year' => $monthYear,
+            'month_year' => $cycle['month_year'],
+            'start_date' => $cycle['start_date'],
+            'end_date' => $cycle['end_date'],
+            'cycle_label' => $cycle['cycle_label'],
             'overview' => [
                 'total_deposit' => $totalMessDeposit,
                 'total_bazar_cost' => $totalBazarCost,

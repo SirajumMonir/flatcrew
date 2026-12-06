@@ -120,5 +120,108 @@ class FinanceBillsAndSummaryTest extends TestCase
             'electricity_bill' => 999,
         ])->assertForbidden();
     }
+
+    public function test_custom_billing_cycle_date_range_and_optional_other_utility_bill(): void
+    {
+        $manager = User::factory()->create(['role' => 'manager', 'seat_rent' => 2000, 'status' => 'active']);
+        $member = User::factory()->create(['role' => 'member', 'seat_rent' => 2000, 'status' => 'active']);
+
+        // Meals & records spanning across Dec 2026 and Jan 2027
+        Meal::create([
+            'flat_id' => $manager->flat_id,
+            'user_id' => $member->id,
+            'date' => '2026-12-10',
+            'morning_meal' => false,
+            'noon_meal' => true,
+            'night_meal' => true,
+        ]);
+        Meal::create([
+            'flat_id' => $manager->flat_id,
+            'user_id' => $member->id,
+            'date' => '2027-01-12',
+            'morning_meal' => false,
+            'noon_meal' => true,
+            'night_meal' => false,
+        ]);
+        // Outside custom range (should NOT be counted)
+        Meal::create([
+            'flat_id' => $manager->flat_id,
+            'user_id' => $member->id,
+            'date' => '2026-12-01',
+            'morning_meal' => true,
+            'noon_meal' => true,
+            'night_meal' => true,
+        ]);
+
+        Sanctum::actingAs($manager);
+
+        $this->postJson('/api/deposits', [
+            'user_id' => $member->id,
+            'amount' => 1000,
+            'date' => '2026-12-15',
+        ])->assertCreated();
+        $this->postJson('/api/deposits', [
+            'user_id' => $member->id,
+            'amount' => 500,
+            'date' => '2027-01-10',
+        ])->assertCreated();
+        // Outside range deposit
+        $this->postJson('/api/deposits', [
+            'user_id' => $member->id,
+            'amount' => 9999,
+            'date' => '2026-12-03',
+        ])->assertCreated();
+
+        $this->postJson('/api/expenses', [
+            'title' => 'Dec Bazar',
+            'category' => 'bazar',
+            'amount' => 300,
+            'date' => '2026-12-20',
+        ])->assertCreated();
+        $this->postJson('/api/expenses', [
+            'title' => 'Jan Bazar',
+            'category' => 'bazar',
+            'amount' => 300,
+            'date' => '2027-01-15',
+        ])->assertCreated();
+
+        // Optional "other_fixed" permits null or empty without validation error
+        $this->putJson('/api/bills', [
+            'start_date' => '2026-12-06',
+            'end_date' => '2027-01-16',
+            'electricity_bill' => 1000,
+            'gas_bill' => 500,
+            'wifi_bill' => 500,
+            'maid_bill' => 400,
+            'other_fixed' => null,
+            'other_note' => '',
+        ])->assertOk()
+            ->assertJsonPath('month_year', '2026-12-06..2027-01-16')
+            ->assertJsonPath('start_date', '2026-12-06')
+            ->assertJsonPath('end_date', '2027-01-16')
+            ->assertJsonPath('bills.other_fixed', '0.00')
+            ->assertJsonPath('bills.other_note', null);
+
+        // Verify summary aggregates across the custom range [2026-12-06, 2027-01-16]
+        $summary = $this->getJson('/api/finance/summary?start_date=2026-12-06&end_date=2027-01-16');
+        $summary->assertOk()
+            ->assertJsonPath('start_date', '2026-12-06')
+            ->assertJsonPath('end_date', '2027-01-16')
+            ->assertJsonPath('overview.total_deposit', 1500)
+            ->assertJsonPath('overview.total_bazar_cost', 600)
+            ->assertJsonPath('overview.remaining_meal_cash', 900)
+            ->assertJsonPath('overview.total_fixed_utilities', 2400)
+            ->assertJsonPath('overview.per_member_utility_share', 1200)
+            ->assertJsonPath('overview.total_meals', 3)
+            ->assertJsonPath('overview.meal_rate', 200);
+
+        $this->getJson('/api/deposits?start_date=2026-12-06&end_date=2027-01-16')
+            ->assertOk()
+            ->assertJsonCount(2, 'deposits');
+
+        $this->getJson('/api/expenses?start_date=2026-12-06&end_date=2027-01-16')
+            ->assertOk()
+            ->assertJsonCount(2, 'expenses');
+    }
 }
 

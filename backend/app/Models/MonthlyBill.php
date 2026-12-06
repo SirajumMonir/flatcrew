@@ -12,16 +12,21 @@ class MonthlyBill extends Model
     protected $fillable = [
         'flat_id',
         'month_year',
+        'start_date',
+        'end_date',
         'electricity_bill',
         'gas_bill',
         'wifi_bill',
         'maid_bill',
         'other_fixed',
+        'other_note',
     ];
 
     protected function casts(): array
     {
         return [
+            'start_date' => 'date:Y-m-d',
+            'end_date' => 'date:Y-m-d',
             'electricity_bill' => 'decimal:2',
             'gas_bill' => 'decimal:2',
             'wifi_bill' => 'decimal:2',
