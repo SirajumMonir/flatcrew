@@ -36,4 +36,7 @@ Audit of `frontend/assets/js/finance.js` and `frontend/dashboard.html` against `
   - Executed `php artisan test` (from `backend/`): **14 passed (95 assertions)**.
 - **Frontend Audits:**
   - `ZERO_DARK_REMNANTS`, `ZERO_NATIVE_DIALOGS`, and `ALL_JS_SYNTAX_OK` across `frontend/`.
+- **Terminology Refactor Verification (`bua` → `maid` / `maid_bill`):**
+  - Forward migration `2026_12_06_151000_rename_bua_to_maid_columns.php` renames `monthly_bills.bua_bill` to `maid_bill` and migrates `mess_settings.cooking_type` from `bua` to `maid`.
+  - Full-stack audit confirmed zero `bua` / `bua_bill` references remain in active backend models/controllers/tests, frontend HTML/JS assets, `database.sql`, `README.md`, or documentation.
 
