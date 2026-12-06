@@ -137,11 +137,11 @@
           <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px;">
             <h3 style="font-family: 'Orbitron', sans-serif; font-size: 15px; color: var(--sk-pri);">🍽️ MONTHLY MEAL ROSTER MATRIX</h3>
             <div style="display: flex; align-items: center; gap: 10px;">
-              <input type="month" data-roster-month-input aria-label="Roster Month" class="sakuga-input" style="width: auto; padding: 6px 10px; font-size: 12px;">
+              <input type="month" id="overviewRosterMonth" data-roster-month-input aria-label="Roster Month" class="sakuga-input" style="width: auto; padding: 6px 10px; font-size: 12px;">
               <span style="font-family: 'Orbitron', sans-serif; font-size: 10px; font-weight: 800; color: var(--sk-ok);">LIVE SYNC</span>
             </div>
           </div>
-          <div class="hud-scroll-box hud-scroll-box--matrix" data-meal-roster>
+          <div id="overviewMealRoster" class="hud-scroll-box hud-scroll-box--matrix" data-meal-roster>
             <div style="padding: 18px; text-align: center; color: var(--sk-ink-dim);">Loading meal matrix...</div>
           </div>
         </div>
@@ -167,7 +167,7 @@
                   <th style="text-align:center;">MEAL STATUS</th>
                 </tr>
               </thead>
-              <tbody data-settlement-body>
+              <tbody id="overviewSettlementBody" data-settlement-body>
                 <tr><td colspan="9" style="padding:14px; text-align:center; color:var(--sk-ink-dim);">Calculating ledger...</td></tr>
               </tbody>
             </table>
@@ -177,20 +177,7 @@
 
       <!-- VIEW 2: MEAL MANAGER -->
       <section id="view-meals" class="view-section">
-        <div class="sakuga-panel" style="padding: 24px;">
-          <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px;">
-            <h3 style="font-family: 'Orbitron', sans-serif; font-size: 15px; color: var(--sk-pri);">MONTHLY MEAL ROSTER MATRIX</h3>
-            <div style="display: flex; align-items: center; gap: 10px;">
-              <input type="month" data-roster-month-input aria-label="Meal Manager Roster Month" class="sakuga-input" style="width: auto; padding: 6px 10px; font-size: 12px;">
-              <span style="font-family: 'Orbitron', sans-serif; font-size: 11px; color: var(--sk-ok); font-weight: 800;">LIVE SYNC</span>
-            </div>
-          </div>
-          <div class="hud-scroll-box hud-scroll-box--matrix" data-meal-roster>
-            <div style="padding: 18px; text-align: center; color: var(--sk-ink-dim);">Loading meal matrix...</div>
-          </div>
-        </div>
-
-        <div class="ledger-grid">
+        <div class="ledger-grid" style="margin-top: 0;">
 
           <!-- Mess Settings & Cutoff Control -->
           <div class="sakuga-panel" style="padding: 24px;">
@@ -481,34 +468,6 @@
             <div data-role-notice="member" style="display:none; padding:10px 12px; border:2px solid var(--sk-ink); background:var(--sk-surface-alt); font-size:12px; font-weight:500; color:var(--sk-ink-dim);">
               VIEW-ONLY UTILITY LEDGER: Only the active Manager can update monthly fixed bills.
             </div>
-          </div>
-        </div>
-
-        <!-- Member Financial Settlement Ledger -->
-        <div class="sakuga-panel" style="padding: 24px; margin-top: 24px;">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-            <h3 style="font-family: 'Orbitron', sans-serif; font-size: 15px; color: var(--sk-ink);">📊 MEMBER FINANCIAL SETTLEMENT</h3>
-            <span style="font-family: 'Orbitron', sans-serif; font-size: 11px; color: var(--sk-ink-dim);">AUTO-CALCULATED</span>
-          </div>
-          <div class="hud-scroll-box">
-            <table class="hud-table">
-              <thead>
-                <tr>
-                  <th>OPERATOR</th>
-                  <th style="text-align:right;">MEALS</th>
-                  <th style="text-align:right;">MEAL COST</th>
-                  <th style="text-align:right;">DEPOSITED</th>
-                  <th style="text-align:right;">MEAL BALANCE</th>
-                  <th style="text-align:right;">UTILITY SHARE</th>
-                  <th style="text-align:right;">SEAT RENT</th>
-                  <th style="text-align:right;">UTILITY+RENT DUE</th>
-                  <th style="text-align:center;">MEAL STATUS</th>
-                </tr>
-              </thead>
-              <tbody data-settlement-body>
-                <tr><td colspan="9" style="padding:14px; text-align:center; color:var(--sk-ink-dim);">Calculating ledger...</td></tr>
-              </tbody>
-            </table>
           </div>
         </div>
       </section>

@@ -15,6 +15,8 @@ const MealManager = {
 
   syncMonthInputs(month) {
     this.selectedMonth = month;
+    const overviewInput = document.getElementById("overviewRosterMonth");
+    if (overviewInput && overviewInput.value !== month) overviewInput.value = month;
     document.querySelectorAll("[data-roster-month-input]").forEach(input => {
       if (input.value !== month) input.value = month;
     });
@@ -234,7 +236,10 @@ const MealManager = {
   },
 
   async fetchMonthlyMealRoster() {
-    const containers = Array.from(document.querySelectorAll("[data-meal-roster]"));
+    const primary = document.getElementById("overviewMealRoster");
+    const containers = primary
+      ? [primary]
+      : Array.from(document.querySelectorAll("[data-meal-roster]"));
     if (containers.length === 0) return;
 
     const month = this.getCurrentMonth();

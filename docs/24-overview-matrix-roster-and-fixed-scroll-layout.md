@@ -25,3 +25,4 @@
 - **Native Dialog Audit (`frontend/`):** `ZERO_NATIVE_DIALOGS`.
 - **JS Syntax (`node --check` on all `frontend/assets/js/*.js`):** `ALL_JS_SYNTAX_OK`.
 - **Backend Tests (`php artisan test`):** **17 passed (173 assertions)**, including `GET /api/meals?month_year=...&per_page=500` assertions in `MealToggleRouteTest`.
+

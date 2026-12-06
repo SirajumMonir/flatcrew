@@ -144,9 +144,10 @@ const FinanceManager = {
   },
 
   renderSettlementTable(members) {
-    const targets = Array.from(document.querySelectorAll("tbody[data-settlement-body]"));
-    const legacy = document.getElementById("settlementTableBody");
-    if (legacy && !targets.includes(legacy)) targets.push(legacy);
+    const primary = document.getElementById("overviewSettlementBody");
+    const targets = primary
+      ? [primary]
+      : Array.from(document.querySelectorAll("tbody[data-settlement-body]"));
     if (targets.length === 0) return;
 
     if (!Array.isArray(members) || members.length === 0) {
