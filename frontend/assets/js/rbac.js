@@ -159,6 +159,9 @@ const RbacManager = {
           if (typeof ChatManager !== "undefined") {
             await ChatManager.fetchMessages();
           }
+          if (typeof FinanceManager !== "undefined") {
+            await FinanceManager.refreshAll();
+          }
           this.notify(res?.message || "Manager clearance transferred successfully.", "success");
         } catch (err) {
           console.error("Manager Transfer Error:", err);

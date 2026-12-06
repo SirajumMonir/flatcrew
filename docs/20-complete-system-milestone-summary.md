@@ -101,3 +101,4 @@ This milestone resolved all remaining high-priority functional, security, and UI
 - [17-sakuga-vfx-ui-polish.md](17-sakuga-vfx-ui-polish.md) — Zero-alert audit & Sakuga VFX toast upgrade
 - [18-sakuga-light-mode-overhaul.md](18-sakuga-light-mode-overhaul.md) — Paper-Ink light-mode visual overhaul
 - [19-live-server-root-entrypoint.md](19-live-server-root-entrypoint.md) — Live Server `/frontend` root & root redirect
+

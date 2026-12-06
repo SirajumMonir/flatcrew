@@ -216,40 +216,64 @@
 
       <!-- VIEW 3: FINANCE LEDGER -->
       <section id="view-finance" class="view-section">
+        <!-- Finance Cycle Filter & Quick Telemetry -->
+        <div class="sakuga-panel" style="padding: 18px 24px; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;">
+          <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+            <label for="financeMonthInput" style="font-family: 'Orbitron', sans-serif; font-size: 11px; font-weight: 800; color: var(--sk-ink);">BILLING CYCLE</label>
+            <input type="month" id="financeMonthInput" class="sakuga-input" style="width: auto; padding: 8px 12px;">
+          </div>
+          <div style="display: flex; gap: 16px; flex-wrap: wrap; font-family: 'Orbitron', sans-serif; font-size: 11px;">
+            <span>MEALS: <strong id="financeTotalMeals" style="color: var(--sk-pri);">0.00</strong></span>
+            <span>UTILITIES: <strong id="financeTotalUtilities" style="color: var(--sk-warn);">0.00 ৳</strong></span>
+            <span>CASH IN HAND: <strong id="financeCashInHand" style="color: var(--sk-ink);">0.00 ৳</strong></span>
+          </div>
+        </div>
+
         <div class="ledger-grid">
           <!-- Add Deposit Form -->
           <div class="sakuga-panel" style="padding: 24px;">
-            <h3
-              style="font-family: 'Orbitron', sans-serif; font-size: 15px; color: var(--accent-amber); margin-bottom: 16px;">
-              + RECORD DEPOSIT</h3>
+            <h3 style="font-family: 'Orbitron', sans-serif; font-size: 15px; color: var(--sk-warn); margin-bottom: 16px;">+ RECORD DEPOSIT</h3>
             <div data-role="manager">
               <form id="depositForm">
                 <div style="margin-bottom: 14px;">
-                  <label
-                    style="display:block; font-size:11px; font-family:'Orbitron'; color:var(--text-dim); margin-bottom:6px;">AMOUNT
-                    (BDT)</label>
-                  <input type="number" step="0.01" id="depositAmount" class="sakuga-input" placeholder="e.g. 2000"
-                    required>
+                  <label for="depositMemberSelect" style="display:block; font-size:11px; font-family:'Orbitron', sans-serif; color:var(--sk-ink-dim); margin-bottom:6px;">OPERATOR</label>
+                  <select id="depositMemberSelect" class="sakuga-input" required>
+                    <option value="">Loading operators...</option>
+                  </select>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px;">
+                  <div>
+                    <label for="depositAmount" style="display:block; font-size:11px; font-family:'Orbitron', sans-serif; color:var(--sk-ink-dim); margin-bottom:6px;">AMOUNT (BDT)</label>
+                    <input type="number" step="0.01" min="1" id="depositAmount" class="sakuga-input" placeholder="e.g. 2000" required>
+                  </div>
+                  <div>
+                    <label for="depositMethodSelect" style="display:block; font-size:11px; font-family:'Orbitron', sans-serif; color:var(--sk-ink-dim); margin-bottom:6px;">METHOD</label>
+                    <select id="depositMethodSelect" class="sakuga-input">
+                      <option value="Cash">Cash</option>
+                      <option value="bKash">bKash</option>
+                      <option value="Nagad">Nagad</option>
+                      <option value="Bank">Bank</option>
+                    </select>
+                  </div>
                 </div>
                 <div style="margin-bottom: 16px;">
-                  <label
-                    style="display:block; font-size:11px; font-family:'Orbitron'; color:var(--text-dim); margin-bottom:6px;">DATE</label>
+                  <label for="depositDate" style="display:block; font-size:11px; font-family:'Orbitron', sans-serif; color:var(--sk-ink-dim); margin-bottom:6px;">DATE</label>
                   <input type="date" id="depositDate" class="sakuga-input" required>
                 </div>
                 <button type="submit" class="sakuga-btn" style="width:100%;">SUBMIT DEPOSIT</button>
               </form>
             </div>
-              <div data-role-notice="member"
-                style="display:none; padding:10px 12px; margin-bottom:12px; border:2px solid var(--sk-ink); background:var(--sk-surface-alt); font-size:12px; font-weight:500; color:var(--sk-ink-dim);">
-                VIEW-ONLY LEDGER: Only the active Manager can record deposits.
-              </div>
+            <div data-role-notice="member" style="display:none; padding:10px 12px; margin-bottom:12px; border:2px solid var(--sk-ink); background:var(--sk-surface-alt); font-size:12px; font-weight:500; color:var(--sk-ink-dim);">
+              VIEW-ONLY LEDGER: Only the active Manager can record deposits.
+            </div>
 
-              <h4 style="font-family: 'Orbitron', sans-serif; font-size: 12px; color: var(--sk-ink); margin-top: 24px;">
-                RECENT DEPOSITS</h4>
+            <h4 style="font-family: 'Orbitron', sans-serif; font-size: 12px; color: var(--sk-ink); margin-top: 24px;">RECENT DEPOSITS</h4>
+            <div style="overflow-x: auto;">
               <table class="hud-table">
                 <thead>
                   <tr>
                     <th>OPERATOR</th>
+                    <th>METHOD</th>
                     <th>AMOUNT</th>
                     <th>DATE</th>
                   </tr>
@@ -257,57 +281,149 @@
                 <tbody id="depositsTableBody"></tbody>
               </table>
             </div>
+          </div>
 
-            <!-- Add Bazar Expense Form -->
-            <div class="sakuga-panel" style="padding: 24px;">
-              <h3
-                style="font-family: 'Orbitron', sans-serif; font-size: 15px; color: var(--accent-cyan); margin-bottom: 16px;">
-                + LOG BAZAR EXPENSE</h3>
-              <div data-role="manager">
-                <form id="expenseForm">
-                  <div style="margin-bottom: 14px;">
-                    <label
-                      style="display:block; font-size:11px; font-family:'Orbitron'; color:var(--text-dim); margin-bottom:6px;">BAZAR
-                      ITEMS / DESCRIPTION</label>
-                    <input type="text" id="expenseDesc" class="sakuga-input"
-                      placeholder="e.g. Rice, Chicken, Vegetables" required>
-                  </div>
-                  <div style="margin-bottom: 14px;">
-                    <label
-                      style="display:block; font-size:11px; font-family:'Orbitron'; color:var(--text-dim); margin-bottom:6px;">TOTAL
-                      COST (BDT)</label>
-                    <input type="number" step="0.01" id="expenseAmount" class="sakuga-input" placeholder="e.g. 850"
-                      required>
-                  </div>
-                  <div style="margin-bottom: 16px;">
-                    <label
-                      style="display:block; font-size:11px; font-family:'Orbitron'; color:var(--text-dim); margin-bottom:6px;">DATE</label>
-                    <input type="date" id="expenseDate" class="sakuga-input" required>
-                  </div>
-                  <button type="submit" class="sakuga-btn" style="width:100%;">LOG EXPENSE</button>
-                </form>
-              </div>
-                <div data-role-notice="member"
-                  style="display:none; padding:10px 12px; margin-bottom:12px; border:2px solid var(--sk-ink); background:var(--sk-surface-alt); font-size:12px; font-weight:500; color:var(--sk-ink-dim);">
-                  VIEW-ONLY LEDGER: Only the active Manager can log expenses.
+          <!-- Add Bazar Expense Form -->
+          <div class="sakuga-panel" style="padding: 24px;">
+            <h3 style="font-family: 'Orbitron', sans-serif; font-size: 15px; color: var(--sk-pri); margin-bottom: 16px;">+ LOG BAZAR / MARKET EXPENSE</h3>
+            <div data-role="manager">
+              <form id="expenseForm">
+                <div style="margin-bottom: 14px;">
+                  <label for="expenseDesc" style="display:block; font-size:11px; font-family:'Orbitron', sans-serif; color:var(--sk-ink-dim); margin-bottom:6px;">EXPENSE TITLE / ITEMS</label>
+                  <input type="text" id="expenseDesc" class="sakuga-input" placeholder="e.g. Rice, Chicken, Vegetables" required>
                 </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px;">
+                  <div>
+                    <label for="expenseCategory" style="display:block; font-size:11px; font-family:'Orbitron', sans-serif; color:var(--sk-ink-dim); margin-bottom:6px;">CATEGORY</label>
+                    <select id="expenseCategory" class="sakuga-input" required>
+                      <option value="bazar">Bazar (Meal Rate)</option>
+                      <option value="utility_market">Utility Market</option>
+                      <option value="others">Others</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label for="expenseAmount" style="display:block; font-size:11px; font-family:'Orbitron', sans-serif; color:var(--sk-ink-dim); margin-bottom:6px;">TOTAL COST (BDT)</label>
+                    <input type="number" step="0.01" min="1" id="expenseAmount" class="sakuga-input" placeholder="e.g. 850" required>
+                  </div>
+                </div>
+                <div style="margin-bottom: 16px;">
+                  <label for="expenseDate" style="display:block; font-size:11px; font-family:'Orbitron', sans-serif; color:var(--sk-ink-dim); margin-bottom:6px;">DATE</label>
+                  <input type="date" id="expenseDate" class="sakuga-input" required>
+                </div>
+                <button type="submit" class="sakuga-btn" style="width:100%;">LOG EXPENSE</button>
+              </form>
+            </div>
+            <div data-role-notice="member" style="display:none; padding:10px 12px; margin-bottom:12px; border:2px solid var(--sk-ink); background:var(--sk-surface-alt); font-size:12px; font-weight:500; color:var(--sk-ink-dim);">
+              VIEW-ONLY LEDGER: Only the active Manager can log expenses.
+            </div>
 
-                <h4
-                  style="font-family: 'Orbitron', sans-serif; font-size: 12px; color: var(--sk-ink); margin-top: 24px;">
-                  RECENT BAZAR EXPENSES</h4>
-                <table class="hud-table">
-                  <thead>
-                    <tr>
-                      <th>ITEMS</th>
-                      <th>COST</th>
-                      <th>BY</th>
-                      <th>DATE</th>
-                    </tr>
-                  </thead>
-                  <tbody id="expensesTableBody"></tbody>
-                </table>
+            <h4 style="font-family: 'Orbitron', sans-serif; font-size: 12px; color: var(--sk-ink); margin-top: 24px;">RECENT EXPENSES</h4>
+            <div style="overflow-x: auto;">
+              <table class="hud-table">
+                <thead>
+                  <tr>
+                    <th>ITEMS</th>
+                    <th>CATEGORY</th>
+                    <th>COST</th>
+                    <th>BY</th>
+                    <th>DATE</th>
+                  </tr>
+                </thead>
+                <tbody id="expensesTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Monthly Fixed Utility Bills -->
+          <div class="sakuga-panel" style="padding: 24px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+              <h3 style="font-family: 'Orbitron', sans-serif; font-size: 15px; color: var(--sk-acc);">⚡ MONTHLY UTILITY BILLS</h3>
+              <span style="font-family: 'Orbitron', sans-serif; font-size: 11px; font-weight: 800; color: var(--sk-ink);">TOTAL: <span id="billTotalVal">0.00 ৳</span></span>
+            </div>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; margin-bottom: 16px;">
+              <div style="padding: 10px; border: 2px solid var(--sk-ink); background: var(--sk-surface-alt);">
+                <div style="font-family: 'Orbitron', sans-serif; font-size: 9px; color: var(--sk-ink-dim);">ELECTRICITY</div>
+                <div id="billElectricityVal" style="font-family: 'Orbitron', sans-serif; font-size: 13px; font-weight: 800; color: var(--sk-ink); margin-top: 4px;">0.00 ৳</div>
+              </div>
+              <div style="padding: 10px; border: 2px solid var(--sk-ink); background: var(--sk-surface-alt);">
+                <div style="font-family: 'Orbitron', sans-serif; font-size: 9px; color: var(--sk-ink-dim);">GAS</div>
+                <div id="billGasVal" style="font-family: 'Orbitron', sans-serif; font-size: 13px; font-weight: 800; color: var(--sk-ink); margin-top: 4px;">0.00 ৳</div>
+              </div>
+              <div style="padding: 10px; border: 2px solid var(--sk-ink); background: var(--sk-surface-alt);">
+                <div style="font-family: 'Orbitron', sans-serif; font-size: 9px; color: var(--sk-ink-dim);">WIFI</div>
+                <div id="billWifiVal" style="font-family: 'Orbitron', sans-serif; font-size: 13px; font-weight: 800; color: var(--sk-ink); margin-top: 4px;">0.00 ৳</div>
+              </div>
+              <div style="padding: 10px; border: 2px solid var(--sk-ink); background: var(--sk-surface-alt);">
+                <div style="font-family: 'Orbitron', sans-serif; font-size: 9px; color: var(--sk-ink-dim);">BUA</div>
+                <div id="billBuaVal" style="font-family: 'Orbitron', sans-serif; font-size: 13px; font-weight: 800; color: var(--sk-ink); margin-top: 4px;">0.00 ৳</div>
+              </div>
+              <div style="padding: 10px; border: 2px solid var(--sk-ink); background: var(--sk-surface-alt);">
+                <div style="font-family: 'Orbitron', sans-serif; font-size: 9px; color: var(--sk-ink-dim);">OTHER FIXED</div>
+                <div id="billOtherVal" style="font-family: 'Orbitron', sans-serif; font-size: 13px; font-weight: 800; color: var(--sk-ink); margin-top: 4px;">0.00 ৳</div>
               </div>
             </div>
+
+            <div data-role="manager">
+              <form id="billsForm">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px;">
+                  <div>
+                    <label for="billElectricityInput" style="display:block; font-size:10px; font-family:'Orbitron', sans-serif; color:var(--sk-ink-dim); margin-bottom:4px;">ELECTRICITY (BDT)</label>
+                    <input type="number" step="0.01" min="0" id="billElectricityInput" class="sakuga-input" value="0" required>
+                  </div>
+                  <div>
+                    <label for="billGasInput" style="display:block; font-size:10px; font-family:'Orbitron', sans-serif; color:var(--sk-ink-dim); margin-bottom:4px;">GAS (BDT)</label>
+                    <input type="number" step="0.01" min="0" id="billGasInput" class="sakuga-input" value="0" required>
+                  </div>
+                  <div>
+                    <label for="billWifiInput" style="display:block; font-size:10px; font-family:'Orbitron', sans-serif; color:var(--sk-ink-dim); margin-bottom:4px;">WIFI (BDT)</label>
+                    <input type="number" step="0.01" min="0" id="billWifiInput" class="sakuga-input" value="0" required>
+                  </div>
+                  <div>
+                    <label for="billBuaInput" style="display:block; font-size:10px; font-family:'Orbitron', sans-serif; color:var(--sk-ink-dim); margin-bottom:4px;">BUA (BDT)</label>
+                    <input type="number" step="0.01" min="0" id="billBuaInput" class="sakuga-input" value="0" required>
+                  </div>
+                </div>
+                <div style="margin-bottom: 14px;">
+                  <label for="billOtherInput" style="display:block; font-size:10px; font-family:'Orbitron', sans-serif; color:var(--sk-ink-dim); margin-bottom:4px;">OTHER FIXED (BDT)</label>
+                  <input type="number" step="0.01" min="0" id="billOtherInput" class="sakuga-input" value="0" required>
+                </div>
+                <button type="submit" class="sakuga-btn sakuga-btn--danger" style="width:100%;">UPDATE UTILITY BILLS</button>
+              </form>
+            </div>
+            <div data-role-notice="member" style="display:none; padding:10px 12px; border:2px solid var(--sk-ink); background:var(--sk-surface-alt); font-size:12px; font-weight:500; color:var(--sk-ink-dim);">
+              VIEW-ONLY UTILITY LEDGER: Only the active Manager can update monthly fixed bills.
+            </div>
+          </div>
+        </div>
+
+        <!-- Member Financial Settlement Ledger -->
+        <div class="sakuga-panel" style="padding: 24px; margin-top: 24px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <h3 style="font-family: 'Orbitron', sans-serif; font-size: 15px; color: var(--sk-ink);">📊 MEMBER FINANCIAL SETTLEMENT</h3>
+            <span style="font-family: 'Orbitron', sans-serif; font-size: 11px; color: var(--sk-ink-dim);">AUTO-CALCULATED</span>
+          </div>
+          <div style="overflow-x: auto;">
+            <table class="hud-table">
+              <thead>
+                <tr>
+                  <th>OPERATOR</th>
+                  <th style="text-align:right;">MEALS</th>
+                  <th style="text-align:right;">MEAL COST</th>
+                  <th style="text-align:right;">SEAT RENT</th>
+                  <th style="text-align:right;">UTILITY</th>
+                  <th style="text-align:right;">TOTAL COST</th>
+                  <th style="text-align:right;">DEPOSITED</th>
+                  <th style="text-align:right;">BALANCE</th>
+                  <th style="text-align:center;">STATUS</th>
+                </tr>
+              </thead>
+              <tbody id="settlementTableBody">
+                <tr><td colspan="9" style="padding:14px; text-align:center; color:var(--sk-ink-dim);">Calculating ledger...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
       </section>
 
       <!-- VIEW 4: COMMUNITY CHAT -->
