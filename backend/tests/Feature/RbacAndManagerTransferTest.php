@@ -2,6 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\Deposit;
+use App\Models\Flat;
+use App\Models\Meal;
 use App\Models\Message;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -164,21 +167,106 @@ class RbacAndManagerTransferTest extends TestCase
         // Manager cannot kick self
         $this->deleteJson("/api/members/{$manager->id}")->assertStatus(422);
 
-        // Manager removes member from lobby
+        // Manager removes member from lobby -> hard-purged from users & tokens, freeing email immediately
         $this->deleteJson("/api/members/{$member->id}")
             ->assertOk()
-            ->assertJsonPath('removed_user_id', $member->id);
+            ->assertJsonPath('removed_user_id', $member->id)
+            ->assertJsonPath('freed_email', 'kicked@flatcrew.test');
 
-        $member->refresh();
-        $this->assertNull($member->flat_id);
-        $this->assertEquals('inactive', $member->status);
+        $this->assertDatabaseMissing('users', [
+            'id' => $member->id,
+            'email' => 'kicked@flatcrew.test',
+        ]);
         $this->assertDatabaseCount('personal_access_tokens', 0);
 
-        // EnsureFlatMembership blocks kicked operator across protected routes
+        // Freed email can immediately register a brand new flat without "email already taken"
+        $this->postJson('/api/register', [
+            'mode' => 'create',
+            'flat_name' => 'Rejoined Flat',
+            'name' => 'Rejoined Operator',
+            'email' => 'kicked@flatcrew.test',
+            'password' => 'secret123',
+            'password_confirmation' => 'secret123',
+        ])->assertCreated()
+            ->assertJsonPath('user.email', 'kicked@flatcrew.test')
+            ->assertJsonPath('user.role', 'manager');
+    }
+
+    public function test_manager_can_delete_lobby_with_full_cascade_purge_and_email_reuse(): void
+    {
+        $flat = Flat::factory()->create(['name' => 'Purge Tower', 'flat_code' => 'FC-PURGE1']);
+        $manager = User::factory()->create([
+            'flat_id' => $flat->id,
+            'role' => 'manager',
+            'status' => 'active',
+            'email' => 'purge.mgr@flatcrew.test',
+        ]);
+        $flat->update(['created_by' => $manager->id]);
+
+        $member = User::factory()->create([
+            'flat_id' => $flat->id,
+            'role' => 'member',
+            'status' => 'active',
+            'email' => 'purge.mem@flatcrew.test',
+        ]);
+
+        Meal::create([
+            'flat_id' => $flat->id,
+            'user_id' => $member->id,
+            'date' => '2026-12-07',
+            'morning_meal' => true,
+            'noon_meal' => true,
+            'night_meal' => false,
+        ]);
+        Deposit::create([
+            'flat_id' => $flat->id,
+            'user_id' => $member->id,
+            'amount' => 1500,
+            'payment_method' => 'Cash',
+            'date' => '2026-12-07',
+        ]);
+        Message::create([
+            'flat_id' => $flat->id,
+            'user_id' => $manager->id,
+            'body' => 'Final notice',
+            'media_type' => 'text',
+        ]);
+        $manager->createToken('mgr_tok');
+        $member->createToken('mem_tok');
+
+        // Member cannot delete lobby (403)
         Sanctum::actingAs($member);
-        $this->getJson('/api/meals')->assertForbidden();
-        $this->getJson('/api/finance/summary')->assertForbidden();
-        $this->getJson('/api/messages')->assertForbidden();
+        $this->deleteJson('/api/lobby', ['confirm_code' => 'FC-PURGE1'])->assertForbidden();
+
+        // Manager must provide matching flat invite code
+        Sanctum::actingAs($manager);
+        $this->deleteJson('/api/lobby', ['confirm_code' => 'WRONG-CODE'])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['confirm_code']);
+
+        // Valid delete cascades flat, all users, tenant rows, and tokens
+        $this->deleteJson('/api/lobby', ['confirm_code' => 'fc-purge1'])
+            ->assertOk()
+            ->assertJsonPath('deleted_flat_id', $flat->id);
+
+        $this->assertDatabaseMissing('flats', ['id' => $flat->id]);
+        $this->assertDatabaseMissing('users', ['email' => 'purge.mgr@flatcrew.test']);
+        $this->assertDatabaseMissing('users', ['email' => 'purge.mem@flatcrew.test']);
+        $this->assertDatabaseCount('meals', 0);
+        $this->assertDatabaseCount('deposits', 0);
+        $this->assertDatabaseCount('messages', 0);
+        $this->assertDatabaseCount('personal_access_tokens', 0);
+
+        // Both Gmail/email addresses are now completely freed for fresh onboarding
+        $this->postJson('/api/register', [
+            'mode' => 'create',
+            'flat_name' => 'Reborn Flat',
+            'name' => 'Reborn Manager',
+            'email' => 'purge.mgr@flatcrew.test',
+            'password' => 'secret123',
+            'password_confirmation' => 'secret123',
+        ])->assertCreated()
+            ->assertJsonPath('user.role', 'manager');
     }
 }
 

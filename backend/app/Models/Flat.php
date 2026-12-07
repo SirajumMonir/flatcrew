@@ -13,7 +13,17 @@ class Flat extends Model
         'name',
         'flat_code',
         'created_by',
+        'billing_start_date',
+        'billing_end_date',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'billing_start_date' => 'date:Y-m-d',
+            'billing_end_date' => 'date:Y-m-d',
+        ];
+    }
 
     /**
      * Generate a unique human-friendly invite code (e.g., FC-8492KX).

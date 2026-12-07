@@ -43,6 +43,9 @@ const RbacManager = {
           welcomeEl.textContent = `Welcome back, Operator ${res.user.name} (Room: ${res.user.room_no || "N/A"})${flatLabel}`;
         }
         this.applyPermissions();
+        if (typeof FinanceManager !== "undefined" && typeof FinanceManager.applyFlatCycleFromUser === "function") {
+          FinanceManager.applyFlatCycleFromUser(res.user);
+        }
       }
     } catch (err) {
       if (err?.status === 401 || err?.status === 403) {
@@ -403,6 +406,67 @@ const RbacManager = {
           this.notify(errMsg, "error");
         } finally {
           confirmBtn.disabled = false;
+        }
+      });
+    }
+
+    const initDeleteLobbyBtn = document.getElementById("initiateDeleteLobbyBtn");
+    const deleteLobbyBox = document.getElementById("deleteLobbyConfirmBox");
+    const deleteExpectedCode = document.getElementById("deleteLobbyExpectedCode");
+    const deleteConfirmInput = document.getElementById("deleteLobbyConfirmInput");
+    const confirmDeleteLobbyBtn = document.getElementById("confirmDeleteLobbyBtn");
+    const cancelDeleteLobbyBtn = document.getElementById("cancelDeleteLobbyBtn");
+
+    if (initDeleteLobbyBtn && deleteLobbyBox) {
+      initDeleteLobbyBtn.addEventListener("click", () => {
+        if (!this.isManager()) {
+          this.notify("Unauthorized. Manager clearance required.", "error");
+          return;
+        }
+        const flatCode = this.getCurrentUser().flat?.flat_code || "";
+        if (deleteExpectedCode) deleteExpectedCode.textContent = flatCode;
+        deleteLobbyBox.style.display = "block";
+        if (deleteConfirmInput) {
+          deleteConfirmInput.value = "";
+          deleteConfirmInput.focus();
+        }
+      });
+    }
+
+    if (cancelDeleteLobbyBtn && deleteLobbyBox) {
+      cancelDeleteLobbyBtn.addEventListener("click", () => {
+        deleteLobbyBox.style.display = "none";
+        if (deleteConfirmInput) deleteConfirmInput.value = "";
+      });
+    }
+
+    if (confirmDeleteLobbyBtn && deleteLobbyBox && deleteConfirmInput) {
+      confirmDeleteLobbyBtn.addEventListener("click", async () => {
+        const expected = String(this.getCurrentUser().flat?.flat_code || "").trim().toUpperCase();
+        const entered = deleteConfirmInput.value.trim().toUpperCase();
+
+        if (!entered || (expected && entered !== expected)) {
+          this.notify(`Enter your exact flat invite code (${expected}) to confirm purge.`, "warning");
+          return;
+        }
+
+        confirmDeleteLobbyBtn.disabled = true;
+        try {
+          const res = await API_CONFIG.request("/lobby", "DELETE", {
+            confirm_code: entered
+          });
+          localStorage.removeItem("flatcrew_token");
+          localStorage.removeItem("flatcrew_user");
+          localStorage.removeItem("flatcrew_active_view");
+          this.notify(res?.message || "Flat lobby permanently deleted.", "success");
+          setTimeout(() => {
+            window.location.href = "index.html";
+          }, 600);
+        } catch (err) {
+          console.error("Delete Lobby Error:", err);
+          const errMsg = err?.data?.errors?.confirm_code?.[0] || err?.data?.message || "Failed to delete lobby.";
+          this.notify(errMsg, "error");
+          confirmDeleteLobbyBtn.disabled = false;
         }
       });
     }

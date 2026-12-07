@@ -5,16 +5,18 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\BazarExpense;
 use App\Models\Deposit;
+use App\Models\Flat;
 use App\Models\Meal;
 use App\Models\MonthlyBill;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class FinanceController extends Controller
 {
     /**
-     * Resolve billing cycle window from either start_date + end_date or legacy month_year.
+     * Resolve billing cycle window from explicit start_date/end_date, month_year, or the flat's persisted active cycle.
      */
     private function resolveBillingCycle(Request $request): array
     {
@@ -39,9 +41,15 @@ class FinanceController extends Controller
             $start = Carbon::createFromFormat('Y-m', $monthYearInput)->startOfMonth();
             $end = $start->copy()->endOfMonth()->startOfDay();
         } else {
-            $now = Carbon::now();
-            $start = $now->copy()->startOfMonth();
-            $end = $now->copy()->endOfMonth()->startOfDay();
+            $flat = $request->user()?->flat;
+            if ($flat && $flat->billing_start_date && $flat->billing_end_date) {
+                $start = Carbon::parse($flat->billing_start_date)->startOfDay();
+                $end = Carbon::parse($flat->billing_end_date)->startOfDay();
+            } else {
+                $now = Carbon::now();
+                $start = $now->copy()->startOfMonth();
+                $end = $now->copy()->endOfMonth()->startOfDay();
+            }
         }
 
         if ($end->lt($start)) {
@@ -65,7 +73,98 @@ class FinanceController extends Controller
         ];
     }
 
-    // 1. Get all deposits for current flat (filterable by date range or month_year)
+    // Save & sync active billing cycle dates across all flat members (Manager only)
+    public function updateBillingCycle(Request $request)
+    {
+        $manager = $request->user();
+        if (!$manager || $manager->role !== 'manager') {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Unauthorized. Only the flat manager can sync the billing cycle.',
+            ], 403);
+        }
+
+        $validated = $request->validate([
+            'start_date' => 'required|date',
+            'end_date' => 'required|date|after_or_equal:start_date',
+        ]);
+
+        $startDate = Carbon::parse($validated['start_date'])->format('Y-m-d');
+        $endDate = Carbon::parse($validated['end_date'])->format('Y-m-d');
+
+        $flat = Flat::findOrFail($manager->flat_id);
+        $flat->update([
+            'billing_start_date' => $startDate,
+            'billing_end_date' => $endDate,
+        ]);
+
+        $cycle = $this->resolveBillingCycle($request);
+
+        return response()->json([
+            'status' => 'success',
+            'message' => "Billing cycle synced across flat ({$cycle['cycle_label']}).",
+            'month_year' => $cycle['month_year'],
+            'start_date' => $cycle['start_date'],
+            'end_date' => $cycle['end_date'],
+            'cycle_label' => $cycle['cycle_label'],
+            'flat' => $flat->fresh()->only(['id', 'name', 'flat_code', 'billing_start_date', 'billing_end_date']),
+        ]);
+    }
+
+    // Batch-update monthly seat rents for active members inside current flat (Manager only)
+    public function updateSeatRents(Request $request)
+    {
+        $manager = $request->user();
+        if (!$manager || $manager->role !== 'manager') {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Unauthorized. Only the flat manager can allocate seat rents.',
+            ], 403);
+        }
+
+        $validated = $request->validate([
+            'rents' => 'required|array|min:1',
+            'rents.*.user_id' => 'required|integer|exists:users,id',
+            'rents.*.seat_rent' => 'required|numeric|min:0',
+        ]);
+
+        $targetIds = collect($validated['rents'])->pluck('user_id')->unique()->all();
+        $users = User::whereIn('id', $targetIds)->get()->keyBy('id');
+
+        foreach ($targetIds as $targetId) {
+            $targetUser = $users->get($targetId);
+            if (!$targetUser || (int) $targetUser->flat_id !== (int) $manager->flat_id) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Forbidden. Cannot assign seat rent to an operator outside your flat.',
+                ], 403);
+            }
+        }
+
+        DB::transaction(function () use ($validated, $users): void {
+            foreach ($validated['rents'] as $entry) {
+                $member = $users->get((int) $entry['user_id']);
+                $member->update([
+                    'seat_rent' => round((float) $entry['seat_rent'], 2),
+                ]);
+            }
+        });
+
+        $updatedMembers = User::where('flat_id', $manager->flat_id)
+            ->where('status', 'active')
+            ->select('id', 'flat_id', 'name', 'room_no', 'role', 'seat_rent')
+            ->orderByRaw("CASE WHEN role = 'manager' THEN 0 ELSE 1 END")
+            ->orderBy('name')
+            ->get();
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Member seat rents updated successfully.',
+            'members' => $updatedMembers,
+        ]);
+    }
+
+    // 1. Get all deposits for current flat (filterable by date range, month_year, or flat's active cycle)
     public function getDeposits(Request $request)
     {
         $flatId = $request->user()->flat_id;
@@ -276,13 +375,24 @@ class FinanceController extends Controller
             $attributes['other_note'] = $trimmedNote !== '' ? $trimmedNote : null;
         }
 
-        $bills = MonthlyBill::updateOrCreate(
-            [
-                'flat_id' => $manager->flat_id,
-                'month_year' => $cycle['month_year'],
-            ],
-            $attributes
-        );
+        $bills = DB::transaction(function () use ($manager, $cycle, $attributes, $request) {
+            $bill = MonthlyBill::updateOrCreate(
+                [
+                    'flat_id' => $manager->flat_id,
+                    'month_year' => $cycle['month_year'],
+                ],
+                $attributes
+            );
+
+            if ($request->filled('start_date') || $request->filled('end_date')) {
+                Flat::where('id', $manager->flat_id)->update([
+                    'billing_start_date' => $cycle['start_date'],
+                    'billing_end_date' => $cycle['end_date'],
+                ]);
+            }
+
+            return $bill->fresh();
+        });
 
         return response()->json([
             'status' => 'success',
@@ -291,11 +401,11 @@ class FinanceController extends Controller
             'start_date' => $cycle['start_date'],
             'end_date' => $cycle['end_date'],
             'cycle_label' => $cycle['cycle_label'],
-            'bills' => $bills->fresh(),
+            'bills' => $bills,
         ]);
     }
 
-    // 6. Automated Finance Summary & Meal Rate Engine scoped to current flat & flexible billing cycle
+    // 6. Automated Finance Summary & Meal Rate Engine scoped to current flat & active billing cycle
     public function getMonthlySummary(Request $request)
     {
         $flatId = $request->user()->flat_id;

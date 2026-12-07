@@ -495,6 +495,39 @@
               VIEW-ONLY UTILITY LEDGER: Only the active Manager can update monthly fixed bills.
             </div>
           </div>
+
+          <!-- Member Seat Rent Allocation -->
+          <div id="seatRentPanel" class="sakuga-panel" style="padding: 24px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px;">
+              <h3 style="font-family: 'Orbitron', sans-serif; font-size: 15px; color: var(--sk-pri);">🏠 MEMBER SEAT RENT</h3>
+              <span style="font-family: 'Orbitron', sans-serif; font-size: 10px; font-weight: 800; color: var(--sk-ink-dim);">PER-OPERATOR ALLOCATION</span>
+            </div>
+            <p style="font-size: 11px; color: var(--sk-ink-dim); margin-bottom: 14px;">Monthly seat rent per operator — included automatically in Overview Member Financial Settlement.</p>
+
+            <div data-role="manager">
+              <form id="seatRentForm">
+                <div id="seatRentInputsContainer" class="hud-scroll-box hud-scroll-box--compact" style="margin-bottom: 14px;">
+                  <div style="padding: 12px; text-align: center; color: var(--sk-ink-dim);">Loading operators...</div>
+                </div>
+                <button type="submit" class="sakuga-btn" style="width:100%;">SAVE SEAT RENTS</button>
+              </form>
+            </div>
+            <div data-role-notice="member" style="display:none;">
+              <div class="hud-scroll-box hud-scroll-box--compact">
+                <table class="hud-table">
+                  <thead>
+                    <tr>
+                      <th>OPERATOR</th>
+                      <th style="text-align:right;">SEAT RENT</th>
+                    </tr>
+                  </thead>
+                  <tbody id="seatRentReadonlyBody">
+                    <tr><td colspan="2" style="padding:12px; text-align:center; color:var(--sk-ink-dim);">Loading seat rents...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -617,6 +650,30 @@
         <div data-role-notice="member" class="sakuga-panel"
           style="display:none; padding:16px 20px; margin-top:20px; font-size:12px; font-weight:500; color:var(--sk-ink-dim);">
           MEMBER ACCESS: Only the active Flat Manager can approve join requests or remove members from the lobby.
+        </div>
+
+        <!-- Danger Zone: Permanent Flat Lobby Deletion (Manager Only) -->
+        <div id="deleteLobbyPanel" class="sakuga-panel" data-role="manager"
+          style="padding: 24px; margin-top: 24px; border-color: var(--sk-acc); background: #fff5f6;">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 10px;">
+            <h3 style="font-family: 'Orbitron', sans-serif; font-size: 15px; color: var(--sk-acc);">☠️ DANGER ZONE: DELETE FLAT LOBBY</h3>
+            <span style="font-family: 'Orbitron', sans-serif; font-size: 10px; font-weight: 800; color: var(--sk-acc);">IRREVERSIBLE CASCADE PURGE</span>
+          </div>
+          <p style="font-size: 12px; color: var(--sk-ink); line-height: 1.5; margin-bottom: 14px;">
+            Permanently deletes this flat lobby along with all members, meal rosters, deposits, expenses, utility bills, and chat history—immediately freeing all Gmail addresses for future registration.
+          </p>
+          <button type="button" id="initiateDeleteLobbyBtn" class="sakuga-btn sakuga-btn--danger">DELETE FLAT LOBBY</button>
+
+          <div id="deleteLobbyConfirmBox" style="display: none; margin-top: 14px; padding: 14px; border: 2px solid var(--sk-acc); background: #ffffff;">
+            <p style="font-size: 12px; font-weight: 700; color: var(--sk-ink); margin-bottom: 10px;">
+              Type your active invite code <strong id="deleteLobbyExpectedCode" style="color: var(--sk-acc);">--</strong> to confirm permanent deletion:
+            </p>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <input type="text" id="deleteLobbyConfirmInput" class="sakuga-input" placeholder="e.g. FC-XXXXXX" style="flex: 1; min-width: 160px; margin-bottom: 0; text-transform: uppercase;">
+              <button type="button" id="confirmDeleteLobbyBtn" class="sakuga-btn sakuga-btn--danger">CONFIRM PURGE</button>
+              <button type="button" id="cancelDeleteLobbyBtn" class="sakuga-btn sakuga-btn--ghost">CANCEL</button>
+            </div>
+          </div>
         </div>
       </section>
     </main>

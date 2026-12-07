@@ -3,16 +3,28 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\BazarExpense;
+use App\Models\Deposit;
 use App\Models\Flat;
 use App\Models\FlatJoinRequest;
+use App\Models\Meal;
+use App\Models\MealRequest;
+use App\Models\Message;
+use App\Models\MessageReaction;
+use App\Models\MessageRead;
+use App\Models\MessSetting;
+use App\Models\MonthlyBill;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
+    private const FLAT_COLUMNS = 'flat:id,name,flat_code,billing_start_date,billing_end_date';
+
     // Register a new operator: create new flat (instant manager) or request to join via flat_code (pending manager approval)
     public function register(Request $request)
     {
@@ -108,7 +120,7 @@ class AuthController extends Controller
             'status' => 'success',
             'pending_approval' => false,
             'message' => 'User registered successfully',
-            'user' => $user->load('flat:id,name,flat_code'),
+            'user' => $user->load(self::FLAT_COLUMNS),
             'token' => $token,
         ], 201);
     }
@@ -164,7 +176,7 @@ class AuthController extends Controller
         return response()->json([
             'status' => 'success',
             'message' => 'Login successful',
-            'user' => $user->load('flat:id,name,flat_code'),
+            'user' => $user->load(self::FLAT_COLUMNS),
             'token' => $token,
         ]);
     }
@@ -174,7 +186,7 @@ class AuthController extends Controller
     {
         return response()->json([
             'status' => 'success',
-            'user' => $request->user()->load('flat:id,name,flat_code'),
+            'user' => $request->user()->load(self::FLAT_COLUMNS),
         ]);
     }
 
@@ -194,7 +206,7 @@ class AuthController extends Controller
     {
         $members = User::where('flat_id', $request->user()->flat_id)
             ->where('status', 'active')
-            ->select('id', 'flat_id', 'name', 'email', 'room_no', 'role', 'status')
+            ->select('id', 'flat_id', 'name', 'email', 'room_no', 'role', 'status', 'seat_rent')
             ->orderByRaw("CASE WHEN role = 'manager' THEN 0 ELSE 1 END")
             ->orderBy('name')
             ->get();
@@ -326,7 +338,7 @@ class AuthController extends Controller
         ]);
     }
 
-    // Remove a member from the current flat lobby and revoke tokens immediately (Manager only)
+    // Hard-purge a kicked member from the database so their tokens are revoked and their email is immediately freed (Manager only)
     public function removeMember(Request $request, User $user)
     {
         $manager = $request->user();
@@ -351,19 +363,128 @@ class AuthController extends Controller
             ], 422);
         }
 
+        $removedName = $user->name;
+        $removedId = $user->id;
+        $removedEmail = $user->email;
+
+        $mediaUrls = Message::where('user_id', $user->id)
+            ->whereNotNull('media_url')
+            ->pluck('media_url')
+            ->all();
+
         DB::transaction(function () use ($user): void {
             $user->tokens()->delete();
-            $user->update([
-                'flat_id' => null,
-                'role' => 'member',
-                'status' => 'inactive',
-            ]);
+            $user->delete();
         });
+
+        foreach ($mediaUrls as $mediaUrl) {
+            if (is_string($mediaUrl) && str_starts_with($mediaUrl, '/storage/')) {
+                $storagePath = substr($mediaUrl, strlen('/storage/'));
+                if ($storagePath !== '') {
+                    Storage::disk('public')->delete($storagePath);
+                }
+            }
+        }
 
         return response()->json([
             'status' => 'success',
-            'message' => "{$user->name} removed from flat lobby.",
-            'removed_user_id' => $user->id,
+            'message' => "{$removedName} removed and purged from flat lobby.",
+            'removed_user_id' => $removedId,
+            'freed_email' => $removedEmail,
+        ]);
+    }
+
+    // Permanently delete the entire flat lobby and cascade-purge all flat data, tokens, and user accounts (Manager only)
+    public function deleteLobby(Request $request)
+    {
+        $manager = $request->user();
+        if (!$manager || $manager->role !== 'manager') {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Unauthorized. Only the flat manager can delete the flat lobby.',
+            ], 403);
+        }
+
+        $validated = $request->validate([
+            'confirm_code' => 'required|string|max:30',
+        ]);
+
+        $flat = Flat::findOrFail($manager->flat_id);
+        if (strtoupper(trim($validated['confirm_code'])) !== strtoupper($flat->flat_code)) {
+            throw ValidationException::withMessages([
+                'confirm_code' => ['Confirmation code must match your active flat invite code.'],
+            ]);
+        }
+
+        $flatId = (int) $flat->id;
+        $flatName = $flat->name;
+
+        $mediaUrls = Message::where('flat_id', $flatId)
+            ->whereNotNull('media_url')
+            ->pluck('media_url')
+            ->all();
+        $receiptPaths = BazarExpense::where('flat_id', $flatId)
+            ->whereNotNull('receipt_image')
+            ->pluck('receipt_image')
+            ->all();
+
+        DB::transaction(function () use ($flat, $flatId): void {
+            $flatUserIds = User::where('flat_id', $flatId)->pluck('id')->all();
+            $applicantIds = FlatJoinRequest::where('flat_id', $flatId)->pluck('user_id')->all();
+
+            if (!empty($flatUserIds)) {
+                DB::table('personal_access_tokens')
+                    ->where('tokenable_type', User::class)
+                    ->whereIn('tokenable_id', $flatUserIds)
+                    ->delete();
+            }
+
+            $flat->update(['created_by' => null]);
+
+            MessageReaction::where('flat_id', $flatId)->delete();
+            MessageRead::where('flat_id', $flatId)->delete();
+            Message::where('flat_id', $flatId)->delete();
+            MealRequest::where('flat_id', $flatId)->delete();
+            Meal::where('flat_id', $flatId)->delete();
+            Deposit::where('flat_id', $flatId)->delete();
+            BazarExpense::where('flat_id', $flatId)->delete();
+            MonthlyBill::where('flat_id', $flatId)->delete();
+            MessSetting::where('flat_id', $flatId)->delete();
+            FlatJoinRequest::where('flat_id', $flatId)->delete();
+
+            if (!empty($flatUserIds)) {
+                User::whereIn('id', $flatUserIds)->delete();
+            }
+
+            // Free emails of unassigned applicants whose only join request belonged to this deleted lobby
+            if (!empty($applicantIds)) {
+                User::whereIn('id', $applicantIds)
+                    ->whereNull('flat_id')
+                    ->whereDoesntHave('joinRequests')
+                    ->delete();
+            }
+
+            $flat->delete();
+        });
+
+        foreach ($mediaUrls as $mediaUrl) {
+            if (is_string($mediaUrl) && str_starts_with($mediaUrl, '/storage/')) {
+                $storagePath = substr($mediaUrl, strlen('/storage/'));
+                if ($storagePath !== '') {
+                    Storage::disk('public')->delete($storagePath);
+                }
+            }
+        }
+        foreach ($receiptPaths as $receiptPath) {
+            if (is_string($receiptPath) && $receiptPath !== '') {
+                Storage::disk('public')->delete($receiptPath);
+            }
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'message' => "Lobby \"{$flatName}\" and all associated flat data have been permanently deleted.",
+            'deleted_flat_id' => $flatId,
         ]);
     }
 
@@ -414,7 +535,7 @@ class AuthController extends Controller
         return response()->json([
             'status' => 'success',
             'message' => "Manager role transferred to {$newManager->name}.",
-            'user' => $currentManager->fresh()->load('flat:id,name,flat_code'),
+            'user' => $currentManager->fresh()->load(self::FLAT_COLUMNS),
             'new_manager' => $newManager->fresh()->only(['id', 'flat_id', 'name', 'room_no', 'role', 'status']),
         ]);
     }

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Flat;
 use App\Models\Meal;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -222,6 +223,67 @@ class FinanceBillsAndSummaryTest extends TestCase
         $this->getJson('/api/expenses?start_date=2026-12-06&end_date=2027-01-16')
             ->assertOk()
             ->assertJsonCount(2, 'expenses');
+    }
+
+    public function test_manager_billing_cycle_syncs_to_members_and_seat_rents_update_settlement(): void
+    {
+        $flat = Flat::factory()->create();
+        $otherFlat = Flat::factory()->create();
+
+        $manager = User::factory()->create(['flat_id' => $flat->id, 'role' => 'manager', 'seat_rent' => 0, 'status' => 'active']);
+        $member = User::factory()->create(['flat_id' => $flat->id, 'role' => 'member', 'seat_rent' => 0, 'status' => 'active']);
+        $outsider = User::factory()->create(['flat_id' => $otherFlat->id, 'role' => 'member', 'seat_rent' => 0, 'status' => 'active']);
+
+        Sanctum::actingAs($manager);
+
+        // 1. Manager syncs flat billing cycle (Dec 6 -> Jan 16)
+        $this->putJson('/api/finance/billing-cycle', [
+            'start_date' => '2026-12-06',
+            'end_date' => '2027-01-16',
+        ])->assertOk()
+            ->assertJsonPath('start_date', '2026-12-06')
+            ->assertJsonPath('end_date', '2027-01-16');
+
+        // 2. Manager updates individual seat rents for flat members (cross-flat rejected with 403)
+        $this->putJson('/api/finance/seat-rents', [
+            'rents' => [
+                ['user_id' => $outsider->id, 'seat_rent' => 9999],
+            ],
+        ])->assertForbidden();
+
+        $this->putJson('/api/finance/seat-rents', [
+            'rents' => [
+                ['user_id' => $manager->id, 'seat_rent' => 4200],
+                ['user_id' => $member->id, 'seat_rent' => 3600],
+            ],
+        ])->assertOk();
+
+        // 3. Member session automatically receives flat's active billing cycle & updated seat_rent without passing query dates
+        Sanctum::actingAs($member->fresh());
+
+        $this->putJson('/api/finance/billing-cycle', [
+            'start_date' => '2026-12-01',
+            'end_date' => '2026-12-31',
+        ])->assertForbidden();
+
+        $this->putJson('/api/finance/seat-rents', [
+            'rents' => [['user_id' => $member->id, 'seat_rent' => 0]],
+        ])->assertForbidden();
+
+        $summary = $this->getJson('/api/finance/summary');
+        $summary->assertOk()
+            ->assertJsonPath('start_date', '2026-12-06')
+            ->assertJsonPath('end_date', '2027-01-16')
+            ->assertJsonPath('month_year', '2026-12-06..2027-01-16');
+
+        $members = collect($summary->json('members'));
+        $mgrRow = $members->firstWhere('user_id', $manager->id);
+        $memRow = $members->firstWhere('user_id', $member->id);
+
+        $this->assertEquals(4200.0, $mgrRow['seat_rent']);
+        $this->assertEquals(4200.0, $mgrRow['utility_and_rent_due']);
+        $this->assertEquals(3600.0, $memRow['seat_rent']);
+        $this->assertEquals(3600.0, $memRow['utility_and_rent_due']);
     }
 }
 
