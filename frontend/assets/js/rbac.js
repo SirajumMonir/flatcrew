@@ -25,14 +25,19 @@ const RbacManager = {
   async init() {
     this.applyPermissions();
     this.bindEvents();
-    await this.syncCurrentUser();
-    await this.loadMembers();
-    if (this.isManager()) {
-      await this.loadJoinRequests();
+    try {
+      await this.syncCurrentUser();
+      await this.loadMembers();
+      if (this.isManager()) {
+        await this.loadJoinRequests();
+      }
+    } catch (err) {
+      console.error("RBAC initialization error:", err);
     }
   },
 
   async syncCurrentUser() {
+    const prevUser = this.getCurrentUser();
     try {
       const res = await API_CONFIG.request("/me", "GET");
       if (res && res.user) {
@@ -43,8 +48,19 @@ const RbacManager = {
           welcomeEl.textContent = `Welcome back, Operator ${res.user.name} (Room: ${res.user.room_no || "N/A"})${flatLabel}`;
         }
         this.applyPermissions();
-        if (typeof FinanceManager !== "undefined" && typeof FinanceManager.applyFlatCycleFromUser === "function") {
+        const prevStart = prevUser?.flat?.billing_start_date || "";
+        const prevEnd = prevUser?.flat?.billing_end_date || "";
+        const nextStart = res.user?.flat?.billing_start_date || "";
+        const nextEnd = res.user?.flat?.billing_end_date || "";
+        if (
+          nextStart &&
+          nextEnd &&
+          (nextStart !== prevStart || nextEnd !== prevEnd) &&
+          typeof FinanceManager !== "undefined" &&
+          typeof FinanceManager.applyFlatCycleFromUser === "function"
+        ) {
           FinanceManager.applyFlatCycleFromUser(res.user);
+          await FinanceManager.refreshAll();
         }
       }
     } catch (err) {
@@ -116,6 +132,13 @@ const RbacManager = {
       console.error("Failed to load member roster:", err);
       if (select) {
         select.innerHTML = `<option value="">Failed to load members</option>`;
+      }
+      if (initBtn) {
+        initBtn.disabled = true;
+      }
+      const lobbyBody = document.getElementById("lobbyMembersTableBody");
+      if (lobbyBody) {
+        lobbyBody.innerHTML = `<tr><td colspan="4" style="padding:14px; text-align:center; color:var(--sk-acc);">Failed to load flat operators.</td></tr>`;
       }
     }
   },

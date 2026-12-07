@@ -2,6 +2,7 @@
 const FinanceManager = {
   eventsBound: false,
   cycleInitializedFromServer: false,
+  isSyncingCycle: false,
 
   formatLocalDate(dateObj) {
     const year = dateObj.getFullYear();
@@ -28,12 +29,15 @@ const FinanceManager = {
 
   applyCycleDatesToInputs(startDate, endDate, cycleLabel = "") {
     if (!startDate || !endDate) return;
+    const cleanStart = String(startDate).slice(0, 10);
+    const cleanEnd = String(endDate).slice(0, 10);
+
     const startInput = document.getElementById("financeStartDate");
     const endInput = document.getElementById("financeEndDate");
-    if (startInput) startInput.value = String(startDate).slice(0, 10);
-    if (endInput) endInput.value = String(endDate).slice(0, 10);
+    if (startInput) startInput.value = cleanStart;
+    if (endInput) endInput.value = cleanEnd;
 
-    const label = cycleLabel || `${String(startDate).slice(0, 10)} → ${String(endDate).slice(0, 10)}`;
+    const label = cycleLabel || `${cleanStart} → ${cleanEnd}`;
     const badge = document.getElementById("financeCycleBadge");
     if (badge) {
       badge.textContent = label;
@@ -84,17 +88,20 @@ const FinanceManager = {
   },
 
   async init() {
-    const currentUser = JSON.parse(localStorage.getItem("flatcrew_user") || "{}");
-    this.applyFlatCycleFromUser(currentUser);
     this.bindEvents();
-    await this.fetchDepositMembers();
-    // Fetch summary first so authoritative flat cycle dates from server hydrate inputs for all flat members
-    await this.fetchFinanceSummary();
-    await Promise.all([
-      this.fetchDeposits(),
-      this.fetchExpenses(),
-      this.fetchMonthlyBills()
-    ]);
+    try {
+      await this.fetchDepositMembers();
+      // Fetch summary without forcing local dates first so the flat's active server cycle hydrates all members
+      await this.fetchFinanceSummary();
+      await Promise.all([
+        this.fetchDeposits(),
+        this.fetchExpenses(),
+        this.fetchMonthlyBills()
+      ]);
+    } catch (err) {
+      console.error("Finance initialization error:", err);
+      this.notify(this.extractError(err, "Failed to initialize Finance Ledger."), "error");
+    }
   },
 
   async refreshAll() {
@@ -108,9 +115,14 @@ const FinanceManager = {
   },
 
   async syncCycleAndRefresh() {
+    if (this.isSyncingCycle) return;
+    this.isSyncingCycle = true;
+
     const currentUser = JSON.parse(localStorage.getItem("flatcrew_user") || "{}");
     const startInput = document.getElementById("financeStartDate");
     const endInput = document.getElementById("financeEndDate");
+    const applyBtn = document.getElementById("financeCycleApplyBtn");
+
     let startDate = startInput?.value || "";
     let endDate = endInput?.value || "";
 
@@ -125,8 +137,9 @@ const FinanceManager = {
     this.cycleInitializedFromServer = true;
     this.applyCycleDatesToInputs(startDate, endDate);
 
-    if (currentUser.role === "manager") {
-      try {
+    if (applyBtn) applyBtn.disabled = true;
+    try {
+      if (currentUser.role === "manager") {
         const res = await API_CONFIG.request("/finance/billing-cycle", "PUT", {
           start_date: startDate,
           end_date: endDate
@@ -137,14 +150,17 @@ const FinanceManager = {
         }
         await this.refreshAll();
         this.notify(res?.message || `Billing cycle synced (${startDate} → ${endDate}).`, "success");
-        return;
-      } catch (err) {
-        console.error("Failed to sync billing cycle:", err);
-        this.notify(this.extractError(err, "Failed to save flat billing cycle."), "error");
+      } else {
+        await this.refreshAll();
       }
+    } catch (err) {
+      console.error("Failed to sync billing cycle:", err);
+      this.notify(this.extractError(err, "Failed to save flat billing cycle."), "error");
+      await this.refreshAll();
+    } finally {
+      this.isSyncingCycle = false;
+      if (applyBtn) applyBtn.disabled = false;
     }
-
-    await this.refreshAll();
   },
 
   async fetchDepositMembers() {
@@ -168,15 +184,17 @@ const FinanceManager = {
     } catch (err) {
       console.error("Failed to fetch deposit members:", err);
       const currentUser = JSON.parse(localStorage.getItem("flatcrew_user") || "{}");
-      if (currentUser.id) {
-        select.innerHTML = `<option value="${currentUser.id}">${this.escapeHtml(currentUser.name || "Current Operator")}</option>`;
-      }
+      select.innerHTML = currentUser.id
+        ? `<option value="${currentUser.id}">${this.escapeHtml(currentUser.name || "Current Operator")}</option>`
+        : `<option value="">Unable to load operators</option>`;
     }
   },
 
   async fetchFinanceSummary() {
     const cycle = this.getBillingCycle();
     const qs = cycle.queryString ? `?${cycle.queryString}` : "";
+    let loadedSuccessfully = false;
+
     try {
       const res = await API_CONFIG.request(`/finance/summary${qs}`, "GET");
       const overview = res.overview || res.data?.overview || res;
@@ -186,6 +204,10 @@ const FinanceManager = {
       if (res.start_date && res.end_date) {
         this.cycleInitializedFromServer = true;
         this.applyCycleDatesToInputs(res.start_date, res.end_date, res.cycle_label);
+      } else if (!this.cycleInitializedFromServer) {
+        const defaults = this.getDefaultCycleBounds();
+        this.cycleInitializedFromServer = true;
+        this.applyCycleDatesToInputs(defaults.startDate, defaults.endDate);
       }
 
       const mealRateEl = document.getElementById("mealRate");
@@ -252,8 +274,34 @@ const FinanceManager = {
 
       this.renderSettlementTable(members);
       this.renderSeatRentAllocation(members);
+      loadedSuccessfully = true;
     } catch (err) {
       console.error("Failed to fetch finance summary:", err);
+      const errMsg = this.extractError(err, "Failed to sync finance summary.");
+      this.notify(errMsg, "error");
+      this.renderFinanceSummaryErrorState(errMsg);
+    } finally {
+      if (!loadedSuccessfully && !this.cycleInitializedFromServer) {
+        const defaults = this.getDefaultCycleBounds();
+        this.cycleInitializedFromServer = true;
+        this.applyCycleDatesToInputs(defaults.startDate, defaults.endDate);
+      }
+    }
+  },
+
+  renderFinanceSummaryErrorState(errMsg) {
+    const safeMsg = this.escapeHtml(errMsg || "Unable to load ledger data.");
+    const settlementBody = document.getElementById("overviewSettlementBody");
+    if (settlementBody) {
+      settlementBody.innerHTML = `<tr><td colspan="9" style="padding:14px; text-align:center; color:var(--sk-acc);">${safeMsg}</td></tr>`;
+    }
+    const inputsContainer = document.getElementById("seatRentInputsContainer");
+    if (inputsContainer) {
+      inputsContainer.innerHTML = `<div style="padding:12px; text-align:center; color:var(--sk-acc); font-size:12px;">${safeMsg}</div>`;
+    }
+    const readonlyBody = document.getElementById("seatRentReadonlyBody");
+    if (readonlyBody) {
+      readonlyBody.innerHTML = `<tr><td colspan="2" style="padding:12px; text-align:center; color:var(--sk-acc);">${safeMsg}</td></tr>`;
     }
   },
 
@@ -361,6 +409,7 @@ const FinanceManager = {
       `).join("");
     } catch (err) {
       console.error("Failed to fetch deposits:", err);
+      tbody.innerHTML = `<tr><td colspan="4" style="padding:12px; color:var(--sk-acc);">Failed to load deposits.</td></tr>`;
     }
   },
 
@@ -401,6 +450,7 @@ const FinanceManager = {
       }).join("");
     } catch (err) {
       console.error("Failed to fetch expenses:", err);
+      tbody.innerHTML = `<tr><td colspan="5" style="padding:12px; color:var(--sk-acc);">Failed to load expenses.</td></tr>`;
     }
   },
 
@@ -499,6 +549,7 @@ const FinanceManager = {
     if (depositForm) {
       depositForm.addEventListener("submit", async (e) => {
         e.preventDefault();
+        const submitBtn = depositForm.querySelector('button[type="submit"]');
         const currentUser = JSON.parse(localStorage.getItem("flatcrew_user") || "{}");
         const memberSelect = document.getElementById("depositMemberSelect");
         const methodSelect = document.getElementById("depositMethodSelect");
@@ -507,6 +558,7 @@ const FinanceManager = {
         const amount = parseFloat(document.getElementById("depositAmount").value);
         const date = document.getElementById("depositDate").value || this.getTodayDate();
 
+        if (submitBtn) submitBtn.disabled = true;
         try {
           await API_CONFIG.request("/deposits", "POST", {
             user_id,
@@ -523,6 +575,8 @@ const FinanceManager = {
         } catch (err) {
           console.error("Deposit Error:", err?.data || err);
           this.notify(this.extractError(err, "Failed to add deposit. Check manager permissions."), "error");
+        } finally {
+          if (submitBtn) submitBtn.disabled = false;
         }
       });
     }
@@ -531,11 +585,13 @@ const FinanceManager = {
     if (expenseForm) {
       expenseForm.addEventListener("submit", async (e) => {
         e.preventDefault();
+        const submitBtn = expenseForm.querySelector('button[type="submit"]');
         const title = document.getElementById("expenseDesc").value.trim();
         const category = document.getElementById("expenseCategory")?.value || "bazar";
         const amount = parseFloat(document.getElementById("expenseAmount").value);
         const date = document.getElementById("expenseDate").value || this.getTodayDate();
 
+        if (submitBtn) submitBtn.disabled = true;
         try {
           await API_CONFIG.request("/expenses", "POST", {
             title,
@@ -551,6 +607,8 @@ const FinanceManager = {
         } catch (err) {
           console.error("Expense Error:", err?.data || err);
           this.notify(this.extractError(err, "Failed to log expense."), "error");
+        } finally {
+          if (submitBtn) submitBtn.disabled = false;
         }
       });
     }
@@ -559,6 +617,7 @@ const FinanceManager = {
     if (billsForm) {
       billsForm.addEventListener("submit", async (e) => {
         e.preventDefault();
+        const submitBtn = billsForm.querySelector('button[type="submit"]');
         const cycle = this.getBillingCycle();
         const rawOther = document.getElementById("billOtherInput")?.value?.trim() ?? "";
         const otherNote = document.getElementById("billOtherNoteInput")?.value?.trim() ?? "";
@@ -574,6 +633,7 @@ const FinanceManager = {
           other_note: otherNote || null
         };
 
+        if (submitBtn) submitBtn.disabled = true;
         try {
           await API_CONFIG.request("/bills", "PUT", payload);
           await this.refreshAll();
@@ -581,6 +641,8 @@ const FinanceManager = {
         } catch (err) {
           console.error("Utility Bills Error:", err?.data || err);
           this.notify(this.extractError(err, "Failed to update utility bills. Manager clearance required."), "error");
+        } finally {
+          if (submitBtn) submitBtn.disabled = false;
         }
       });
     }
@@ -589,14 +651,19 @@ const FinanceManager = {
     if (seatRentForm) {
       seatRentForm.addEventListener("submit", async (e) => {
         e.preventDefault();
+        const submitBtn = seatRentForm.querySelector('button[type="submit"]');
         const inputs = Array.from(document.querySelectorAll(".seat-rent-input"));
-        if (inputs.length === 0) return;
+        if (inputs.length === 0) {
+          this.notify("No active members loaded for seat rent update.", "warning");
+          return;
+        }
 
         const rents = inputs.map(input => ({
           user_id: Number(input.getAttribute("data-user-id")),
           seat_rent: parseFloat(input.value || 0)
         }));
 
+        if (submitBtn) submitBtn.disabled = true;
         try {
           const res = await API_CONFIG.request("/finance/seat-rents", "PUT", { rents });
           await this.refreshAll();
@@ -604,6 +671,8 @@ const FinanceManager = {
         } catch (err) {
           console.error("Seat Rent Error:", err?.data || err);
           this.notify(this.extractError(err, "Failed to update seat rents. Manager clearance required."), "error");
+        } finally {
+          if (submitBtn) submitBtn.disabled = false;
         }
       });
     }

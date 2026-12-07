@@ -1,5 +1,6 @@
 const LOCAL_API_BASE_URL = "http://127.0.0.1:8000/api";
 const PROD_API_BASE_URL = "https://flatcrew.onrender.com/api";
+const API_REQUEST_TIMEOUT_MS = 25000;
 
 function resolveApiBaseUrl() {
   if (typeof window !== "undefined") {
@@ -63,6 +64,14 @@ const API_CONFIG = {
       options.body = isMultipart ? data : JSON.stringify(data);
     }
 
+    const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    if (controller) {
+      options.signal = controller.signal;
+    }
+    const timeoutId = controller
+      ? setTimeout(() => controller.abort(), API_REQUEST_TIMEOUT_MS)
+      : null;
+
     try {
       const response = await fetch(`${this.BASE_URL}${endpoint}`, options);
       const rawText = await response.text();
@@ -81,7 +90,23 @@ const API_CONFIG = {
       return result;
     } catch (error) {
       console.error("API Error:", error);
-      throw error;
+      if (error && error.name === "AbortError") {
+        throw {
+          status: 408,
+          data: { message: "Request timed out while waking server. Please retry." }
+        };
+      }
+      if (error && typeof error.status === "number") {
+        throw error;
+      }
+      throw {
+        status: 0,
+        data: { message: error?.message || "Network connection error. Check server status." }
+      };
+    } finally {
+      if (timeoutId !== null) {
+        clearTimeout(timeoutId);
+      }
     }
   }
 };

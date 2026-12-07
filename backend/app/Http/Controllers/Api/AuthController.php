@@ -18,12 +18,23 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
-    private const FLAT_COLUMNS = 'flat:id,name,flat_code,billing_start_date,billing_end_date';
+    private function flatRelationColumns(): string
+    {
+        if (
+            Schema::hasColumn('flats', 'billing_start_date') &&
+            Schema::hasColumn('flats', 'billing_end_date')
+        ) {
+            return 'flat:id,name,flat_code,billing_start_date,billing_end_date';
+        }
+
+        return 'flat:id,name,flat_code';
+    }
 
     // Register a new operator: create new flat (instant manager) or request to join via flat_code (pending manager approval)
     public function register(Request $request)
@@ -120,7 +131,7 @@ class AuthController extends Controller
             'status' => 'success',
             'pending_approval' => false,
             'message' => 'User registered successfully',
-            'user' => $user->load(self::FLAT_COLUMNS),
+            'user' => $user->load($this->flatRelationColumns()),
             'token' => $token,
         ], 201);
     }
@@ -176,7 +187,7 @@ class AuthController extends Controller
         return response()->json([
             'status' => 'success',
             'message' => 'Login successful',
-            'user' => $user->load(self::FLAT_COLUMNS),
+            'user' => $user->load($this->flatRelationColumns()),
             'token' => $token,
         ]);
     }
@@ -186,7 +197,7 @@ class AuthController extends Controller
     {
         return response()->json([
             'status' => 'success',
-            'user' => $request->user()->load(self::FLAT_COLUMNS),
+            'user' => $request->user()->load($this->flatRelationColumns()),
         ]);
     }
 
@@ -204,12 +215,23 @@ class AuthController extends Controller
     // List active flat members scoped strictly to current operator's flat_id
     public function members(Request $request)
     {
+        $columns = ['id', 'flat_id', 'name', 'email', 'room_no', 'role', 'status'];
+        if (Schema::hasColumn('users', 'seat_rent')) {
+            $columns[] = 'seat_rent';
+        }
+
         $members = User::where('flat_id', $request->user()->flat_id)
             ->where('status', 'active')
-            ->select('id', 'flat_id', 'name', 'email', 'room_no', 'role', 'status', 'seat_rent')
+            ->select($columns)
             ->orderByRaw("CASE WHEN role = 'manager' THEN 0 ELSE 1 END")
             ->orderBy('name')
-            ->get();
+            ->get()
+            ->map(function (User $member) {
+                if (!isset($member->seat_rent)) {
+                    $member->setAttribute('seat_rent', '0.00');
+                }
+                return $member;
+            });
 
         return response()->json([
             'status' => 'success',
@@ -535,7 +557,7 @@ class AuthController extends Controller
         return response()->json([
             'status' => 'success',
             'message' => "Manager role transferred to {$newManager->name}.",
-            'user' => $currentManager->fresh()->load(self::FLAT_COLUMNS),
+            'user' => $currentManager->fresh()->load($this->flatRelationColumns()),
             'new_manager' => $newManager->fresh()->only(['id', 'flat_id', 'name', 'room_no', 'role', 'status']),
         ]);
     }

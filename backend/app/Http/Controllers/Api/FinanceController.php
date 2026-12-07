@@ -12,9 +12,15 @@ use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class FinanceController extends Controller
 {
+    private function hasFlatCycleColumns(): bool
+    {
+        return Schema::hasColumn('flats', 'billing_start_date')
+            && Schema::hasColumn('flats', 'billing_end_date');
+    }
     /**
      * Resolve billing cycle window from explicit start_date/end_date, month_year, or the flat's persisted active cycle.
      */
@@ -42,7 +48,7 @@ class FinanceController extends Controller
             $end = $start->copy()->endOfMonth()->startOfDay();
         } else {
             $flat = $request->user()?->flat;
-            if ($flat && $flat->billing_start_date && $flat->billing_end_date) {
+            if ($flat && $this->hasFlatCycleColumns() && $flat->billing_start_date && $flat->billing_end_date) {
                 $start = Carbon::parse($flat->billing_start_date)->startOfDay();
                 $end = Carbon::parse($flat->billing_end_date)->startOfDay();
             } else {
@@ -93,12 +99,17 @@ class FinanceController extends Controller
         $endDate = Carbon::parse($validated['end_date'])->format('Y-m-d');
 
         $flat = Flat::findOrFail($manager->flat_id);
-        $flat->update([
-            'billing_start_date' => $startDate,
-            'billing_end_date' => $endDate,
-        ]);
+        if ($this->hasFlatCycleColumns()) {
+            $flat->update([
+                'billing_start_date' => $startDate,
+                'billing_end_date' => $endDate,
+            ]);
+        }
 
         $cycle = $this->resolveBillingCycle($request);
+        $flatFields = $this->hasFlatCycleColumns()
+            ? ['id', 'name', 'flat_code', 'billing_start_date', 'billing_end_date']
+            : ['id', 'name', 'flat_code'];
 
         return response()->json([
             'status' => 'success',
@@ -107,7 +118,7 @@ class FinanceController extends Controller
             'start_date' => $cycle['start_date'],
             'end_date' => $cycle['end_date'],
             'cycle_label' => $cycle['cycle_label'],
-            'flat' => $flat->fresh()->only(['id', 'name', 'flat_code', 'billing_start_date', 'billing_end_date']),
+            'flat' => $flat->fresh()->only($flatFields),
         ]);
     }
 
@@ -384,7 +395,7 @@ class FinanceController extends Controller
                 $attributes
             );
 
-            if ($request->filled('start_date') || $request->filled('end_date')) {
+            if ($this->hasFlatCycleColumns() && ($request->filled('start_date') || $request->filled('end_date'))) {
                 Flat::where('id', $manager->flat_id)->update([
                     'billing_start_date' => $cycle['start_date'],
                     'billing_end_date' => $cycle['end_date'],
