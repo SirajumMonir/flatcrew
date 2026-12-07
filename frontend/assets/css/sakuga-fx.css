@@ -237,11 +237,141 @@ body {
   color: var(--sk-warn, #b45309);
 }
 
+/* Render Cold-Start Wake-Up Overlay */
+.sakuga-wakeup-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10050;
+  background: rgba(244, 242, 236, 0.92);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.28s ease, visibility 0.28s ease;
+}
+
+.sakuga-wakeup-overlay.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.sakuga-wakeup-card {
+  width: 100%;
+  max-width: 420px;
+  padding: 28px 24px;
+  background: var(--sk-card, #ffffff);
+  border: 2px solid var(--sk-ink, #111318);
+  box-shadow: 6px 6px 0 var(--sk-ink, #111318);
+  position: relative;
+}
+
+.sakuga-wakeup-card::before {
+  content: "";
+  position: absolute;
+  top: -2px;
+  left: -2px;
+  width: 14px;
+  height: 14px;
+  border-top: 4px solid var(--sk-acc, #e6004c);
+  border-left: 4px solid var(--sk-acc, #e6004c);
+}
+
+.sakuga-wakeup-card::after {
+  content: "";
+  position: absolute;
+  bottom: -2px;
+  right: -2px;
+  width: 14px;
+  height: 14px;
+  border-bottom: 4px solid var(--sk-pri, #0066ff);
+  border-right: 4px solid var(--sk-pri, #0066ff);
+}
+
+.sakuga-wakeup-tag {
+  display: inline-block;
+  padding: 3px 9px;
+  border: 2px solid var(--sk-ink, #111318);
+  background: #ffe4ec;
+  color: var(--sk-acc, #e6004c);
+  font-family: var(--font-hud, 'Orbitron', sans-serif);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  margin-bottom: 12px;
+  box-shadow: 2px 2px 0 var(--sk-ink, #111318);
+}
+
+.sakuga-wakeup-title {
+  font-family: var(--font-hud, 'Orbitron', sans-serif);
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--sk-ink, #111318);
+  margin-bottom: 8px;
+}
+
+.sakuga-wakeup-msg {
+  font-size: 13px;
+  color: var(--sk-ink-dim, #4f5969);
+  line-height: 1.5;
+  margin-bottom: 16px;
+}
+
+.sakuga-wakeup-bar {
+  width: 100%;
+  height: 10px;
+  border: 2px solid var(--sk-ink, #111318);
+  background: var(--sk-surface-alt, #eae6dc);
+  overflow: hidden;
+  position: relative;
+  margin-bottom: 12px;
+}
+
+@keyframes sakugaWakeScan {
+  0% {
+    transform: translateX(-100%);
+  }
+
+  100% {
+    transform: translateX(260%);
+  }
+}
+
+.sakuga-wakeup-bar__fill {
+  width: 40%;
+  height: 100%;
+  background: linear-gradient(90deg, var(--sk-pri, #0066ff), var(--sk-acc, #e6004c));
+  animation: sakugaWakeScan 1.15s ease-in-out infinite;
+}
+
+.sakuga-wakeup-overlay.is-online .sakuga-wakeup-bar__fill {
+  width: 100%;
+  background: var(--sk-ok, #047857);
+  animation: none;
+  transform: translateX(0);
+}
+
+.sakuga-wakeup-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-hud, 'Orbitron', sans-serif);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--sk-ink-dim, #4f5969);
+}
+
 @media (prefers-reduced-motion: reduce) {
 
   .sakuga-btn,
   .sakuga-input,
-  .sakuga-toast {
+  .sakuga-toast,
+  .sakuga-wakeup-overlay,
+  .sakuga-wakeup-bar__fill {
     animation: none !important;
     transition: none !important;
   }

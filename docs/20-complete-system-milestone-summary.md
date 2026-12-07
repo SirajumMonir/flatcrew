@@ -114,4 +114,5 @@ This milestone resolved all remaining high-priority functional, security, and UI
 - [31-zero-cost-production-deployment.md](31-zero-cost-production-deployment.md) — Zero-cost live deployment prep (`Dockerfile`, `docker-entrypoint.sh`, `vercel.json`, CORS/proxy/health check, Cloud MySQL SSL & CI workflow)
 - [32-billing-sync-seat-rent-and-lobby-purge.md](32-billing-sync-seat-rent-and-lobby-purge.md) — Flat-wide billing cycle sync, per-member Seat Rent allocation, Manager Delete Lobby cascade purge & hard-purged member kicks (email reuse)
 - [33-fix-stuck-loading-states-finance-and-seat-rent.md](33-fix-stuck-loading-states-finance-and-seat-rent.md) — Async `try/catch/finally` error guards, 25s fetch timeout, stale-cycle race fix & schema-column resilience
+- [34-fresh-database-reset-and-render-wakeup-loader.md](34-fresh-database-reset-and-render-wakeup-loader.md) — `flatcrew:fresh-reset` clean DB wipe command & Paper-Ink Render cold-start wake-up loader UX
 
