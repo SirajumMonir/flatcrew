@@ -2,6 +2,7 @@
 set -e
 
 PORT="${PORT:-8000}"
+export SESSION_DRIVER="${SESSION_DRIVER:-array}"
 
 # Bind Apache dynamically to Render's $PORT
 sed -ri "s/Listen [0-9]+/Listen ${PORT}/" /etc/apache2/ports.conf

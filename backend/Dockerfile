@@ -2,7 +2,8 @@ FROM php:8.3-apache
 
 ENV APACHE_DOCUMENT_ROOT=/var/www/html/public \
     COMPOSER_ALLOW_SUPERUSER=1 \
-    PORT=8000
+    PORT=8000 \
+    SESSION_DRIVER=array
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates \
