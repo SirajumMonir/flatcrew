@@ -65,8 +65,7 @@ const RbacManager = {
       }
     } catch (err) {
       if (err?.status === 401 || err?.status === 403) {
-        localStorage.removeItem("flatcrew_token");
-        localStorage.removeItem("flatcrew_user");
+        ["flatcrew_token", "flatcrew_user", "flatcrew_active_view", "auth_token", "user"].forEach(k => localStorage.removeItem(k));
         window.location.href = "index.html";
       } else {
         console.error("Failed to sync operator clearance:", err);

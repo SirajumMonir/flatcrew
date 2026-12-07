@@ -90,15 +90,15 @@
 
       <div id="errorMsg"></div>
 
-      <form id="loginForm">
+      <form id="loginForm" autocomplete="off">
         <div class="sakuga-group">
-          <label>OPERATOR EMAIL</label>
-          <input type="email" id="email" class="sakuga-input" value="sirajum@flatcrew.com" required>
+          <label for="email">OPERATOR EMAIL</label>
+          <input type="email" id="email" name="flatcrew_login_email" class="sakuga-input" placeholder="operator@domain.com" autocomplete="off" required>
         </div>
 
         <div class="sakuga-group">
-          <label>SECURITY KEY</label>
-          <input type="password" id="password" class="sakuga-input" value="password123" required>
+          <label for="password">SECURITY KEY</label>
+          <input type="password" id="password" name="flatcrew_login_password" class="sakuga-input" placeholder="••••••••" autocomplete="new-password" required>
         </div>
 
         <button type="submit" class="sakuga-btn" style="width: 100%; margin-top: 10px;">

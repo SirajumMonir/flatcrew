@@ -138,35 +138,35 @@
         <button type="button" id="modeJoinBtn" class="sakuga-btn sakuga-btn--ghost mode-btn">JOIN BY CODE</button>
       </div>
 
-      <form id="registerForm">
+      <form id="registerForm" autocomplete="off">
         <div id="flatNameGroup" class="sakuga-group">
-          <label>FLAT / MESS NAME</label>
-          <input type="text" id="regFlatName" class="sakuga-input" placeholder="e.g. FlatCrew Alpha" required>
+          <label for="regFlatName">FLAT / MESS NAME</label>
+          <input type="text" id="regFlatName" name="flatcrew_flat_name" class="sakuga-input" placeholder="e.g., Apex Residency" autocomplete="off" required>
         </div>
 
         <div id="flatCodeGroup" class="sakuga-group" style="display: none;">
-          <label>FLAT INVITE CODE</label>
-          <input type="text" id="regFlatCode" class="sakuga-input" placeholder="e.g. FC-8492KX" style="text-transform: uppercase;">
+          <label for="regFlatCode">FLAT INVITE CODE</label>
+          <input type="text" id="regFlatCode" name="flatcrew_flat_code" class="sakuga-input" placeholder="e.g., FC-8492KX" autocomplete="off" style="text-transform: uppercase;">
         </div>
 
         <div class="sakuga-group">
-          <label>OPERATOR NAME</label>
-          <input type="text" id="regName" class="sakuga-input" placeholder="e.g. Md Sirajum Monir" required>
+          <label for="regName">OPERATOR NAME</label>
+          <input type="text" id="regName" name="flatcrew_reg_name" class="sakuga-input" placeholder="Enter your full name" autocomplete="off" required>
         </div>
 
         <div class="sakuga-group">
-          <label>OPERATOR EMAIL</label>
-          <input type="email" id="regEmail" class="sakuga-input" placeholder="operator@flatcrew.com" required>
+          <label for="regEmail">OPERATOR EMAIL</label>
+          <input type="email" id="regEmail" name="flatcrew_reg_email" class="sakuga-input" placeholder="operator@domain.com" autocomplete="off" required>
         </div>
 
         <div class="sakuga-group">
-          <label>ROOM NUMBER</label>
-          <input type="text" id="regRoom" class="sakuga-input" placeholder="e.g. 302" required>
+          <label for="regRoom">ROOM NUMBER</label>
+          <input type="text" id="regRoom" name="flatcrew_reg_room" class="sakuga-input" placeholder="e.g., Room 302" autocomplete="off" required>
         </div>
 
         <div class="sakuga-group">
-          <label>SECURITY KEY</label>
-          <input type="password" id="regPassword" class="sakuga-input" placeholder="Minimum 6 characters" required>
+          <label for="regPassword">SECURITY KEY</label>
+          <input type="password" id="regPassword" name="flatcrew_reg_password" class="sakuga-input" placeholder="••••••••" autocomplete="new-password" required>
         </div>
 
         <button type="submit" class="sakuga-btn" style="width: 100%; margin-top: 10px;">
@@ -182,6 +182,7 @@
 
   <script src="assets/js/api.js"></script>
   <script src="assets/js/fx.js"></script>
+  <script src="assets/js/auth.js"></script>
   <script>
     document.addEventListener("DOMContentLoaded", () => {
       const form = document.getElementById("registerForm");
